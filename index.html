@@ -31,6 +31,7 @@
 <div id="app">
   <div id="topo">Carregando…</div>
   <div id="visor"><video id="v" autoplay playsinline muted></video><div id="flash"></div><button id="trocar" onclick="trocarCamera()" style="display:none;position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:9px 13px;font-size:14px">🔄 Trocar câmera</button></div>
+  <div id="ean" style="background:#1b5e20;color:#fff;font-size:12px;padding:5px 10px;text-align:center">Sem EAN cadastrado nestes itens: use o botão para fotografar.</div>
   <div id="chips"></div>
   <div id="base"><button id="pronto">✓ Pronto</button><button id="disparo" aria-label="Tirar foto"></button><div id="cont"></div></div>
 </div>
@@ -47,7 +48,7 @@
   const nfTxt = String(D.nf).replace(/^R32M-/, '');
   const itens = D.itens || [];
   const alvos = [];
-  itens.forEach((it, k) => alvos.push({ tipo: 'ITEM', item: it.k, sku: it.sku, ix: k + 1, rot: 'Item ' + (k + 1) + '/' + itens.length + ' · ' + it.prod, chip: 'Item ' + (k + 1) }));
+  itens.forEach((it, k) => alvos.push({ tipo: 'ITEM', item: it.k, sku: it.sku, ix: k + 1, g: it.g || '', rot: 'Item ' + (k + 1) + '/' + itens.length + ' · ' + it.prod, chip: 'Item ' + (k + 1) + (it.g ? '' : ' (sem EAN)') }));
   alvos.push({ tipo: 'VOLUME', item: 'VOLUMES', sku: '', ix: 0, rot: 'Volumes fechados com etiqueta', chip: 'Volumes' });
   const feitos = {};
   (D.feitos || []).forEach(k => { feitos[k] = 1; });
@@ -124,20 +125,22 @@
     catch (e) { msg('Não consegui trocar de câmera.'); }
   };
 
-  $('disparo').addEventListener('click', () => {
+  $('disparo').addEventListener('click', () => capturar(false));
+  function capturar(auto) {
     const v = $('v'); if (!v.videoWidth) return;
     const k = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
     const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
     const a = alvo; marca(c, a);
-    const fl = $('flash'); fl.style.opacity = '.8'; setTimeout(() => fl.style.opacity = '0', 120);
+    const fl = $('flash'); fl.style.background = auto ? '#2e7d32' : '#fff'; fl.style.opacity = '.8'; setTimeout(() => fl.style.opacity = '0', 160);
+    if (auto) { bip(1); msg('✓ EAN lido: foto do item ' + a.ix + ' tirada', 1800); }
     try { navigator.vibrate && navigator.vibrate(30); } catch (e) { }
     fila.push({ D: { u: D.u, p: D.p, dl: D.dl, nf: D.nf, cli: D.cli, conf: D.conf }, tipo: a.tipo, item: a.item, sku: a.sku, dataUrl: c.toDataURL('image/jpeg', .62) });
     guardar();
     total++; feitos[chave(a)] = 1;
     if (a.tipo !== 'VOLUME') alvo = proximo();
     desenhar(); enviar();
-  });
+  }
 
   // envia até 3 fotos ao mesmo tempo
   let ativos = 0;
@@ -171,7 +174,48 @@
     tela('📤 Enviando ' + fila.length + ' foto(s) em segundo plano…<br><br><b>Pode voltar para o app agora.</b><br><small style="color:#aaa">Só não feche esta aba até terminar. Se ela for fechada, as fotos ficam guardadas e vão na próxima vez que abrir a câmera.</small>');
   });
 
-  iniciar();
+  // ===== leitura do EAN: foto automática do item =====
+  function norm(c) { return String(c || '').replace(/\D/g, '').replace(/^0+/, ''); }
+  const mapaG = {};
+  alvos.forEach(a => { if (a.tipo === 'ITEM') String(a.g || '').split(/[\s,;]+/).forEach(g => { const n = norm(g); if (n.length >= 7) mapaG[n] = a; }); });
+  let ac = null;
+  function bip(bom) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), gn = ac.createGain(); o.frequency.value = bom ? 1200 : 220; o.type = bom ? 'sine' : 'square'; gn.gain.setValueAtTime(.2, ac.currentTime); gn.gain.exponentialRampToValueAtTime(.001, ac.currentTime + (bom ? .12 : .4)); o.connect(gn); gn.connect(ac.destination); o.start(); o.stop(ac.currentTime + (bom ? .12 : .4)); } catch (e) { } try { navigator.vibrate && navigator.vibrate(bom ? 60 : [200, 80, 200]); } catch (e) { } }
+  let ultimo = '', ultT = 0;
+  function tratar(raw, formato) {
+    const c = norm(raw); if (c.length < 7) return;
+    const agora = Date.now(); if (c === ultimo && agora - ultT < 4000) return;
+    ultimo = c; ultT = agora;
+    const a = mapaG[c];
+    if (!a) { if (/ean|upc/i.test(formato || 'ean') && Object.keys(mapaG).length) { bip(0); msg('⚠ EAN ' + raw + ' NÃO é de nenhum item desta NF!', 4000); } return; }
+    if (feitos[chave(a)]) { msg('✓ Item ' + a.ix + ' já tem foto', 1500); return; }
+    alvo = a; desenhar(); capturar(true);
+  }
+  async function lerCodigos() {
+    if (!Object.keys(mapaG).length) return;
+    let det = null;
+    if ('BarcodeDetector' in window) { try { det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }); } catch (e) { } }
+    if (det) {
+      $('ean').textContent = '🔎 Leitura de EAN ligada: aponte para o código de barras do produto';
+      const v = $('v');
+      setInterval(async () => { if (document.hidden || !v.videoWidth || $('tela').style.display === 'flex') return; try { (await det.detect(v)).forEach(b => tratar(b.rawValue, b.format)); } catch (e) { } }, 350);
+      return;
+    }
+    try {   // celulares sem leitor nativo: biblioteca ZXing
+      await new Promise((ok, er) => { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'; sc.onload = ok; sc.onerror = er; document.head.appendChild(sc); });
+      const hints = new Map(); hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
+      const rd = new ZXing.MultiFormatReader(); rd.setHints(hints);
+      const cv = document.createElement('canvas'), v = $('v');
+      $('ean').textContent = '🔎 Leitura de EAN ligada: aponte para o código de barras do produto';
+      setInterval(() => {
+        if (document.hidden || !v.videoWidth || $('tela').style.display === 'flex') return;
+        const k = Math.min(1, 900 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
+        const cx = cv.getContext('2d'); cx.drawImage(v, 0, 0, cv.width, cv.height);
+        try { const src = new ZXing.HTMLCanvasElementLuminanceSource(cv); const r = rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src))); tratar(r.getText(), 'ean'); } catch (e) { }
+      }, 450);
+    } catch (e) { $('ean').textContent = 'Leitura de EAN indisponível neste celular: use o botão para fotografar.'; }
+  }
+
+  iniciar().then(lerCodigos);
   if (fila.length) enviar();
 })();
 </script>
