@@ -47,12 +47,14 @@
   const nfTxt = String(D.nf).replace(/^R32M-/, '');
   const itens = D.itens || [];
   const alvos = [];
-  if (itens.length > 1) alvos.push({ tipo: 'ITEM', item: 'TODOS', sku: '', ix: 0, rot: 'Todos os itens juntos', chip: 'Todos juntos' });
   itens.forEach((it, k) => alvos.push({ tipo: 'ITEM', item: it.k, sku: it.sku, ix: k + 1, rot: 'Item ' + (k + 1) + '/' + itens.length + ' · ' + it.prod, chip: 'Item ' + (k + 1) }));
   alvos.push({ tipo: 'VOLUME', item: 'VOLUMES', sku: '', ix: 0, rot: 'Volumes fechados com etiqueta', chip: 'Volumes' });
   const feitos = {};
   (D.feitos || []).forEach(k => { feitos[k] = 1; });
   let alvo = proximo(), fila = [], enviando = false, total = 0, ok = 0, falhas = 0;
+  const LS = 'cam_pend';
+  function guardar() { try { localStorage.setItem(LS, JSON.stringify(fila.map(f => ({ D: f.D, tipo: f.tipo, item: f.item, sku: f.sku, dataUrl: f.dataUrl })))); } catch (e) { } }
+  try { (JSON.parse(localStorage.getItem(LS) || '[]')).forEach(f => { fila.push(f); total++; }); } catch (e) { }
 
   function chave(a) { return a.tipo + '|' + a.item; }
   function proximo() {
@@ -130,7 +132,8 @@
     const a = alvo; marca(c, a);
     const fl = $('flash'); fl.style.opacity = '.8'; setTimeout(() => fl.style.opacity = '0', 120);
     try { navigator.vibrate && navigator.vibrate(30); } catch (e) { }
-    fila.push({ tipo: a.tipo, item: a.item, sku: a.sku, dataUrl: c.toDataURL('image/jpeg', .62), t: 0 });
+    fila.push({ D: { u: D.u, p: D.p, dl: D.dl, nf: D.nf, cli: D.cli, conf: D.conf }, tipo: a.tipo, item: a.item, sku: a.sku, dataUrl: c.toDataURL('image/jpeg', .62) });
+    guardar();
     total++; feitos[chave(a)] = 1;
     if (a.tipo !== 'VOLUME') alvo = proximo();
     desenhar(); enviar();
@@ -143,11 +146,13 @@
       const f = fila.find(x => !x.env);
       if (!f) break;
       f.env = true; ativos++;
-      fetch(D.u, {
+      const X = f.D || D;
+      fetch(X.u, {
         method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ acao: 'foto', pin: D.p, dataLista: D.dl, nf: D.nf, cliente: D.cli, item: f.item, sku: f.sku, tipo: f.tipo, conferente: D.conf, dataUrl: f.dataUrl })
+        body: JSON.stringify({ acao: 'foto', pin: X.p, dataLista: X.dl, nf: X.nf, cliente: X.cli, item: f.item, sku: f.sku, tipo: f.tipo, conferente: X.conf, dataUrl: f.dataUrl })
       }).then(() => {
-        fila.splice(fila.indexOf(f), 1); ok++; falhas = 0;
+        fila.splice(fila.indexOf(f), 1); ok++; falhas = 0; guardar();
+        if (!fila.length && window._fim) window._fim();
       }).catch(() => {
         f.env = false; falhas = fila.length;
         msg(navigator.onLine ? 'Falha ao enviar, tentando de novo…' : 'Sem internet: as fotos ficam aqui e vão quando o sinal voltar.', 3000);
@@ -158,14 +163,16 @@
   window.addEventListener('online', enviar);
   window.addEventListener('beforeunload', e => { if (fila.length) { e.preventDefault(); e.returnValue = ''; } });
 
-  $('pronto').addEventListener('click', async () => {
-    if (fila.length) { msg('Esperando ' + fila.length + ' foto(s) terminarem de enviar…', 4000); await new Promise(r => { const i = setInterval(() => { if (!fila.length) { clearInterval(i); r(); } }, 500); }); }
+  $('pronto').addEventListener('click', () => {
     try { window._st && window._st.getTracks().forEach(t => t.stop()); } catch (e) { }
-    tela('✓ ' + ok + ' foto(s) enviada(s) para a NF ' + nfTxt + '.<br><br>Pode voltar para o app de conferência.', '<button onclick="window.close()">Fechar esta aba</button>');
-    setTimeout(() => { try { window.close(); } catch (e) { } }, 600);
+    const fim = () => tela('✓ ' + ok + ' foto(s) enviada(s) para a NF ' + nfTxt + '.<br><br>Pode fechar esta aba.', '<button onclick="window.close()">Fechar esta aba</button>');
+    if (!fila.length) return fim();
+    window._fim = fim;
+    tela('📤 Enviando ' + fila.length + ' foto(s) em segundo plano…<br><br><b>Pode voltar para o app agora.</b><br><small style="color:#aaa">Só não feche esta aba até terminar. Se ela for fechada, as fotos ficam guardadas e vão na próxima vez que abrir a câmera.</small>');
   });
 
   iniciar();
+  if (fila.length) enviar();
 })();
 </script>
 </body>
