@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#9A3334">
+<link rel="icon" href="icone-192.png">
+<title>Expedição Araucária</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f5f3f2;color:#282829;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  header{background:#2C2B2B;color:#fff;padding:18px 20px;font-size:20px;font-weight:700}
+  header small{display:block;font-size:14px;font-weight:400;color:#ccc;margin-top:4px}
+  main{padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;max-width:900px;margin:auto}
+  a.bt{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #dadada;border-radius:16px;padding:22px 20px;text-decoration:none;color:#282829;min-height:110px}
+  a.bt:active{background:#f9ebeb}
+  a.bt b{display:block;font-size:20px}
+  a.bt span{font-size:14px;color:#616162}
+  .ic{font-size:40px;width:56px;text-align:center;flex:none}
+  .principal{background:#9A3334;border-color:#9A3334;color:#fff}
+  .principal span{color:#f3dede}
+  #aviso{display:none;margin:0 18px;background:#fff4d6;border:1px solid #e8c766;border-radius:12px;padding:12px 14px;font-size:15px}
+</style>
+</head>
+<body>
+<header>Expedição Araucária<small id="quem"></small></header>
+<p id="aviso"></p>
+<main>
+  <a class="bt principal" href="../"><div class="ic">📷</div><div><b>Câmera · Bipe a DANFE</b><span>Conferir a NF bipando a DANFE e os produtos</span></div></a>
+  <a class="bt" id="app" href="#"><div class="ic">📋</div><div><b>App de conferência</b><span>Lista de NFs, itens para separar e gestor</span></div></a>
+  <a class="bt" href="../wms/"><div class="ic">🏬</div><div><b>WMS · Estoque</b><span>Pré-separação, recebimento, alocação, inventário e devoluções (protótipo)</span></div></a>
+</main>
+<script>
+  let base = null;
+  try { base = JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { }
+  const app = document.getElementById('app'), aviso = document.getElementById('aviso');
+  if (base && base.u) { app.href = base.u; if (base.conf) document.getElementById('quem').textContent = 'Conferente: ' + base.conf; }
+  else {
+    aviso.style.display = 'block';
+    aviso.textContent = 'Primeira vez neste aparelho: abra o app de conferência pelo link de sempre e toque em Bipar na lista uma vez. Depois o menu passa a abrir tudo.';
+    app.addEventListener('click', e => { e.preventDefault(); aviso.scrollIntoView(); });
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+</script>
+</body>
+</html>
