@@ -38,6 +38,9 @@
   #msg.bom{background:#2e7d32}
   #tela{position:fixed;inset:0;background:#1b1b1b;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:14px;z-index:9}
   #tela button{background:#9A3334;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px}
+  #lista{display:none;flex:1;min-height:0;overflow-y:auto;background:#1b1b1b;padding:8px}
+  .ped{background:#2C2B2B;border-radius:12px;padding:12px;margin-bottom:8px;border-left:5px solid #9A3334}
+  .ped b{font-size:19px}.ped .c{font-size:15px;font-weight:600;margin-top:2px}.ped .s{font-size:12px;color:#bbb;margin-top:2px}
   #digitar{display:none;gap:6px;padding:8px;background:#111}
   #digitar input{flex:1;padding:11px;font-size:16px;border-radius:10px;border:0}
   #digitar button{background:#9A3334;color:#fff;border:0;border-radius:10px;padding:0 16px;font-size:15px}
@@ -48,7 +51,8 @@
   <div id="topo">Carregando…</div>
   <div id="ean"></div>
   <div id="visor"><video id="v" autoplay playsinline muted></video><div id="mira"></div><div id="flash"></div><button id="trocar">🔄 Trocar câmera</button></div>
-  <div id="digitar"><input id="numNF" inputmode="numeric" placeholder="ou digite o nº da NF"><button id="abrirNum">Abrir</button></div>
+  <div id="digitar"><input id="numNF" placeholder="Buscar nº da NF ou cliente"><button id="abrirNum">↻</button></div>
+  <div id="lista"></div>
   <div id="conta"></div>
   <button id="concluir">✓ Concluir NF</button>
   <div id="chips"></div>
@@ -116,11 +120,15 @@
 
   function desenhar() {
     $('digitar').style.display = modo === 'danfe' ? 'flex' : 'none';
-    $('mira').style.display = modo === 'danfe' ? 'block' : 'none';
+    $('mira').style.display = 'none';
+    $('visor').style.display = modo === 'danfe' ? 'none' : 'block';
+    $('lista').style.display = modo === 'danfe' ? 'block' : 'none';
+    $('base').style.display = modo === 'danfe' ? 'none' : 'flex';
     $('disparo').style.visibility = (modo === 'nf' && alvo && alvo.tipo === 'VOLUME' && itensOk()) ? 'visible' : 'hidden';
     if (modo === 'danfe') {
-      $('topo').innerHTML = '📄 Bipe o código de barras da DANFE<small>' + (B.ultima ? 'NF ' + esc(B.ultima) + ' concluída ✓ · ' : '') + 'A NF abre sozinha para conferir</small>';
-      $('ean').textContent = '🔎 Aponte para o código de barras grande da DANFE (a chave de acesso)';
+      $('topo').innerHTML = '📦 Escolha o pedido para separar<small>' + (B.ultima ? 'NF ' + esc(B.ultima) + ' concluída ✓ · ' : '') + esc(BASE.conf) + '</small>';
+      $('ean').textContent = (fila.length ? '📤 ' + fila.length + ' foto(s) subindo · ' : '') + (fins.length ? fins.length + ' concluindo · ' : '') + 'Toque no pedido para começar';
+      desenharLista();
       $('conta').innerHTML = ''; $('chips').innerHTML = ''; $('concluir').style.display = 'none';
       $('cont').textContent = (fila.length ? fila.length + ' foto(s) subindo' : '') + (fins.length ? (fila.length ? ' · ' : '') + fins.length + ' concluindo' : '');
       return;
@@ -158,6 +166,22 @@
   }
   let tCont = null;
   function sincCont() { clearTimeout(tCont); const nf = N.nf, c = Object.assign({}, cont), v = vol; tCont = setTimeout(() => post({ acao: 'contagem', nf: nf, cont: c, vol: v }).catch(() => { }), 1200); }
+
+  function desenharLista() {
+    const q = ($('numNF').value || '').trim().toLowerCase(), qn = q.replace(/\D/g, '');
+    const L = Object.values(PRE).filter(n => !q || String(n.nf).replace(/^R32M-/, '').indexOf(qn || '#') >= 0 || String(n.cli || '').toLowerCase().indexOf(q) >= 0);
+    L.sort((a, b) => (a.prazo || 9e15) - (b.prazo || 9e15) || String(a.nf).localeCompare(String(b.nf), undefined, { numeric: true }));
+    $('lista').innerHTML = !carregou ? '<div style="padding:30px;text-align:center;color:#bbb">Carregando os pedidos…</div>' : L.length ? L.map(n => {
+      const un = (n.itens || []).reduce((s, i) => s + (Number(i.qtd) || 0), 0), outro = n.st === 'EM_CONFERENCIA' && n.por && n.por !== BASE.conf;
+      return '<div class="ped" data-nf="' + esc(n.nf) + '" style="' + (outro ? 'opacity:.6;border-left-color:#3c78d8' : n.impresso ? 'border-left-color:#2e7d32' : '') + '"><b>NF ' + esc(String(n.nf).replace(/^R32M-/, '')) + '</b>' + (/^R32M-/.test(n.nf) ? ' <small>R32M</small>' : '') +
+        '<div class="c">' + esc(n.cli || '') + '</div><div class="s">' + esc(n.transp || 'SEM TRANSPORTADORA') + ' · ' + (n.itens || []).length + ' item(ns) · ' + un + ' un. · ' + (n.volEsp || '?') + ' vol.' + (n.prazo ? ' · ⏰ ML até ' + new Date(n.prazo).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '') +
+        (outro ? ' · <b style="color:#90caf9;font-size:12px">com ' + esc(n.por) + '</b>' : n.impresso ? ' · <b style="color:#81c784;font-size:12px">etiqueta impressa</b>' : '') + '</div></div>';
+    }).join('') : '<div style="padding:30px;text-align:center;color:#bbb">' + (q ? 'Nenhum pedido com "' + esc(q) + '".' : 'Nenhum pedido para separar agora. ✓') + '</div>';
+  }
+  $('lista').addEventListener('click', e => { const d = e.target.closest('.ped'); if (!d) return; const n = PRE[d.dataset.nf];
+    if (n && n.st === 'EM_CONFERENCIA' && n.por && n.por !== BASE.conf && !confirm('A NF está com ' + n.por + '. Assumir mesmo assim?')) return;
+    abrirNF(String(d.dataset.nf)); });
+  $('numNF').addEventListener('input', () => { if (modo === 'danfe') desenharLista(); });
 
   // ---------- foto ----------
   function marca(c, a) {
@@ -234,17 +258,17 @@
     if (!pronta()) return;
     const txt = nfTxt();
     fins.push({ u: BASE.u, p: BASE.p, conf: BASE.conf, nf: N.nf, dl: N.dl, vol: vol, cont: Object.assign({}, cont) }); guardarFins();
-    delete PRE[N.nf]; bip('fim'); B.ultima = txt; N = null; modo = 'danfe'; alvos = []; desenhar();
-    msg('✓ NF ' + txt + ' concluída! Já pode bipar a próxima DANFE.', 3000, true);
+    delete PRE[N.nf]; bip('fim'); $('numNF').value = ''; B.ultima = txt; N = null; modo = 'danfe'; alvos = []; desenhar();
+    msg('✓ NF ' + txt + ' concluída! Escolha o próximo pedido.', 3000, true);
     processarFins();
   });
 
   // ---------- abrir NF pela DANFE ----------
   let abrindo = false;
   // pré-carga: todas as NFs da lista ficam no celular, a NF abre na hora ao bipar
-  let PRE = {};
-  function preCarregar() { jsonp({ acao: 'pre' }).then(d => { if (d && d.nfs) { const m = {}; d.nfs.forEach(n => m[n.nf] = n); PRE = m; completarEans(); } }).catch(() => { }); }
-  preCarregar(); setInterval(preCarregar, 180000);
+  let PRE = {}, carregou = false;
+  function preCarregar() { return jsonp({ acao: 'pre' }).then(d => { if (d && d.nfs) { const m = {}; d.nfs.forEach(n => m[n.nf] = n); PRE = m; carregou = true; completarEans(); if (modo === 'danfe') desenhar(); } else if (d && d.erro) { carregou = true; msg(d.erro, 6000); desenhar(); } }).catch(() => { }); }
+  preCarregar(); setInterval(preCarregar, 60000);
   function completarEans() {   // a NF aberta pelo app vem sem EAN: completa com a pré-carga
     const p = N && PRE[N.nf]; if (!p) return; let mudou = false;
     (p.itens || []).forEach(it => { const a = alvos.find(x => x.item === it.k); if (a && it.g && !a.g) { a.g = it.g; mudou = true; String(it.g).split(/[\s,;]+/).forEach(g => { const n = norm(g); if (n.length >= 7) mapaG[n] = a; }); } });
@@ -253,6 +277,7 @@
   function nfDe(q) {
     const s = String(q || '').replace(/\D/g, '');
     if (s.length === 44) return (s.substr(6, 14) === '47009181000180' ? 'R32M-' : '') + String(parseInt(s.substr(25, 9), 10));
+    if (PRE[String(q)]) return String(q);
     const num = s.replace(/^0+/, ''); return Object.keys(PRE).find(k => k.replace(/^R32M-/, '') === num) || '';
   }
   async function abrirNF(q) {
@@ -281,7 +306,7 @@
     } catch (e) { bip('erro'); msg('Não consegui abrir a NF (' + e.message + ').', 4000); }
     abrindo = false;
   }
-  $('abrirNum').addEventListener('click', () => { const v = $('numNF').value.trim(); if (v) { $('numNF').blur(); abrirNF(v); } });
+  $('abrirNum').addEventListener('click', () => { msg('Atualizando…', 1500, true); preCarregar(); });
 
   // ---------- leitura de códigos ----------
   const visto = {};
