@@ -9,29 +9,44 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
   #app{display:flex;flex-direction:column;height:100%}
-  #topo{background:#2C2B2B;padding:10px 12px;font-size:15px;font-weight:700;line-height:1.3}
+  #topo{background:#2C2B2B;padding:9px 12px;font-size:15px;font-weight:700;line-height:1.3}
   #topo small{display:block;font-weight:400;color:#bbb;font-size:12px}
+  #ean{background:#1b5e20;color:#fff;font-size:12px;padding:5px 10px;text-align:center}
   #visor{position:relative;flex:1;min-height:0;background:#000}
   video{width:100%;height:100%;object-fit:cover}
   #flash{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .15s;pointer-events:none}
+  #trocar{display:none;position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:9px 13px;font-size:14px}
+  #mira{display:none;position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px dashed rgba(255,255,255,.8);border-radius:12px;pointer-events:none}
+  #conta{display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 10px;background:#1a1a1a;font-size:15px}
+  #conta button{width:44px;height:38px;border:0;border-radius:10px;background:#444;color:#fff;font-size:22px}
+  #conta b{font-size:20px}
   #chips{display:flex;gap:6px;overflow-x:auto;padding:8px;background:#111}
   #chips button{flex:none;border:0;border-radius:16px;padding:9px 13px;font-size:14px;white-space:nowrap;background:#333;color:#ddd}
   #chips button.on{background:#9A3334;color:#fff}
-  #base{display:flex;align-items:center;justify-content:space-between;padding:12px 18px calc(18px + env(safe-area-inset-bottom));background:#111}
-  #pronto{background:#444;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:15px;min-width:96px}
-  #disparo{width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:#9A3334}
+  #chips button.okc{box-shadow:inset 0 0 0 2px #2e7d32}
+  #base{display:flex;align-items:center;justify-content:space-between;padding:10px 16px calc(16px + env(safe-area-inset-bottom));background:#111;gap:10px}
+  #pronto{background:#444;color:#fff;border:0;border-radius:10px;padding:12px 14px;font-size:15px;min-width:96px}
+  #disparo{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#9A3334;flex:none}
   #disparo:active{transform:scale(.93)}
   #cont{min-width:96px;text-align:center;font-size:13px;color:#ddd}
-  #msg{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#9A3334;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;display:none;max-width:90%;text-align:center;z-index:5}
+  #concluir{display:none;margin:0;width:100%;background:#2e7d32;color:#fff;border:0;padding:14px;font-size:17px;font-weight:700}
+  #msg{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:#9A3334;color:#fff;padding:10px 14px;border-radius:10px;font-size:15px;display:none;max-width:92%;text-align:center;z-index:5}
+  #msg.bom{background:#2e7d32}
   #tela{position:fixed;inset:0;background:#1b1b1b;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:14px;z-index:9}
   #tela button{background:#9A3334;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px}
+  #digitar{display:none;gap:6px;padding:8px;background:#111}
+  #digitar input{flex:1;padding:11px;font-size:16px;border-radius:10px;border:0}
+  #digitar button{background:#9A3334;color:#fff;border:0;border-radius:10px;padding:0 16px;font-size:15px}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="topo">Carregando…</div>
-  <div id="visor"><video id="v" autoplay playsinline muted></video><div id="flash"></div><button id="trocar" onclick="trocarCamera()" style="display:none;position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:9px 13px;font-size:14px">🔄 Trocar câmera</button></div>
-  <div id="ean" style="background:#1b5e20;color:#fff;font-size:12px;padding:5px 10px;text-align:center">Sem EAN cadastrado nestes itens: use o botão para fotografar.</div>
+  <div id="ean"></div>
+  <div id="visor"><video id="v" autoplay playsinline muted></video><div id="mira"></div><div id="flash"></div><button id="trocar">🔄 Trocar câmera</button></div>
+  <div id="digitar"><input id="numNF" inputmode="numeric" placeholder="ou digite o nº da NF"><button id="abrirNum">Abrir</button></div>
+  <div id="conta"></div>
+  <button id="concluir">✓ Concluir NF</button>
   <div id="chips"></div>
   <div id="base"><button id="pronto">✓ Pronto</button><button id="disparo" aria-label="Tirar foto"></button><div id="cont"></div></div>
 </div>
@@ -40,57 +55,216 @@
 <script>
 (function () {
   const $ = id => document.getElementById(id);
-  let D = null;
-  try { D = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { }
-  if (!D || !D.u || !D.p || !D.nf) { tela('Abra a câmera pelo botão "📷 Abrir câmera" dentro da NF no app de conferência.'); return; }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const norm = c => String(c || '').replace(/\D/g, '').replace(/^0+/, '');
+  let B = null;
+  try { B = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { }
+  if (!B || !B.u || !B.p) { tela('Abra a câmera pelo app de conferência (botão 📷 na NF ou Bipar na lista).'); return; }
   history.replaceState(null, '', location.pathname);   // tira o PIN da barra de endereço
+  const BASE = { u: B.u, p: B.p, conf: B.conf || '' };
 
-  const nfTxt = String(D.nf).replace(/^R32M-/, '');
-  const itens = D.itens || [];
-  const alvos = [];
-  itens.forEach((it, k) => alvos.push({ tipo: 'ITEM', item: it.k, sku: it.sku, ix: k + 1, g: it.g || '', rot: 'Item ' + (k + 1) + '/' + itens.length + ' · ' + it.prod, chip: 'Item ' + (k + 1) + (it.g ? '' : ' (sem EAN)') }));
-  alvos.push({ tipo: 'VOLUME', item: 'VOLUMES', sku: '', ix: 0, rot: 'Volumes fechados com etiqueta', chip: 'Volumes' });
-  const feitos = {};
-  (D.feitos || []).forEach(k => { feitos[k] = 1; });
-  let alvo = proximo(), fila = [], enviando = false, total = 0, ok = 0, falhas = 0;
-  const LS = 'cam_pend';
-  function guardar() { try { localStorage.setItem(LS, JSON.stringify(fila.map(f => ({ D: f.D, tipo: f.tipo, item: f.item, sku: f.sku, dataUrl: f.dataUrl })))); } catch (e) { } }
-  try { (JSON.parse(localStorage.getItem(LS) || '[]')).forEach(f => { fila.push(f); total++; }); } catch (e) { }
+  // ---------- estado ----------
+  let modo = 'danfe', N = null, alvos = [], alvo = null, feitos = {}, cont = {}, vol = 1, mapaG = {};
+  let fila = [], ativos = 0, total = 0, ok = 0, falhas = 0, concluindo = false;
 
-  function chave(a) { return a.tipo + '|' + a.item; }
-  function proximo() {
-    const todos = feitos['ITEM|TODOS'];
-    return alvos.find(a => a.item !== 'TODOS' && !feitos[chave(a)] && !(todos && a.tipo === 'ITEM')) || alvos[alvos.length - 1];
+  function msg(t, ms, bom) { const m = $('msg'); m.textContent = t; m.className = bom ? 'bom' : ''; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', ms || 2500); }
+  function tela(t, botoes) { const s = $('tela'); s.innerHTML = '<div style="font-size:17px;line-height:1.45">' + t + '</div>' + (botoes || ''); s.style.display = 'flex'; }
+  function fecharTela() { $('tela').style.display = 'none'; }
+  let ac = null;
+  function bip(tipo) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const notas = tipo === 'ok' ? [[1200, .1]] : tipo === 'fim' ? [[660, .1], [880, .1], [1175, .18]] : [[220, .35]];
+      let w = ac.currentTime;
+      notas.forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.type = tipo === 'erro' ? 'square' : 'sine'; g.gain.setValueAtTime(.2, w); g.gain.exponentialRampToValueAtTime(.001, w + d); o.connect(g); g.connect(ac.destination); o.start(w); o.stop(w + d); w += d + .03; });
+    } catch (e) { }
+    try { navigator.vibrate && navigator.vibrate(tipo === 'ok' ? 50 : tipo === 'fim' ? [60, 60, 160] : [200, 80, 200]); } catch (e) { }
   }
-  function msg(t, ms) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', ms || 2500); }
-  function tela(t, botao) { const s = $('tela'); s.innerHTML = '<div style="font-size:17px;line-height:1.45">' + t + '</div>' + (botao || ''); s.style.display = 'flex'; }
+  function jsonp(params) {
+    return new Promise((res, rej) => {
+      const cb = 'cb' + Date.now() + Math.floor(Math.random() * 1e4), sc = document.createElement('script');
+      const tm = setTimeout(() => { delete window[cb]; sc.remove(); rej(new Error('sem resposta')); }, 30000);
+      window[cb] = d => { clearTimeout(tm); delete window[cb]; sc.remove(); res(d); };
+      sc.onerror = () => { clearTimeout(tm); delete window[cb]; rej(new Error('sem internet')); };
+      sc.src = BASE.u + '?' + new URLSearchParams(Object.assign({}, params, { pin: BASE.p, cb: cb })).toString();
+      document.head.appendChild(sc);
+    });
+  }
+  function post(obj) { return fetch(BASE.u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: BASE.p }, obj)) }); }
+
+  // ---------- NF ----------
+  const chave = a => a.tipo + '|' + a.item;
+  function montar(d) {
+    N = d; modo = 'nf'; feitos = {}; cont = Object.assign({}, d.cont || {}); vol = Number(d.vol) || Number(d.volEsp) || 1; mapaG = {};
+    (d.feitos || []).forEach(k => { feitos[k] = 1; });
+    alvos = (d.itens || []).map((it, k) => ({ tipo: 'ITEM', item: it.k, sku: it.sku, ix: k + 1, qtd: Number(it.qtd) || 1, g: it.g || '', prod: it.prod, chip: 'Item ' + (k + 1) }));
+    alvos.forEach(a => String(a.g || '').split(/[\s,;]+/).forEach(g => { const n = norm(g); if (n.length >= 7) mapaG[n] = a; }));
+    alvos.push({ tipo: 'VOLUME', item: 'VOLUMES', sku: '', ix: 0, chip: 'Volumes' });
+    alvo = proximo(); fecharTela(); desenhar();
+  }
+  function proximo() { return alvos.find(a => a.tipo === 'ITEM' && (!feitos[chave(a)] || (cont[a.item] || 0) < a.qtd)) || alvos[alvos.length - 1]; }
+  function itemOk(a) { return feitos[chave(a)] && (cont[a.item] || 0) === a.qtd; }
+  function pronta() { return N && alvos.every(a => a.tipo === 'VOLUME' ? (feitos['VOLUME|VOLUMES'] && vol > 0) : itemOk(a)); }
+  function nfTxt() { return N ? String(N.nf).replace(/^R32M-/, '') : ''; }
+
   function desenhar() {
-    $('topo').innerHTML = 'NF ' + nfTxt + ' · Agora: ' + esc(alvo.rot) + '<small>' + esc(D.cli || '') + '</small>';
-    $('chips').innerHTML = alvos.map((a, k) => '<button data-k="' + k + '" class="' + (a === alvo ? 'on' : '') + '">' + (feitos[chave(a)] ? '✓ ' : '') + esc(a.chip) + '</button>').join('');
-    $('cont').textContent = ok + '/' + total + ' enviada(s)' + (falhas ? ' · ' + falhas + ' tentando' : '');
+    $('digitar').style.display = modo === 'danfe' ? 'flex' : 'none';
+    $('mira').style.display = modo === 'danfe' ? 'block' : 'none';
+    $('disparo').style.visibility = modo === 'danfe' ? 'hidden' : 'visible';
+    if (modo === 'danfe') {
+      $('topo').innerHTML = '📄 Bipe o código de barras da DANFE<small>' + (B.ultima ? 'NF ' + esc(B.ultima) + ' concluída ✓ · ' : '') + 'A NF abre sozinha para conferir</small>';
+      $('ean').textContent = '🔎 Aponte para o código de barras grande da DANFE (a chave de acesso)';
+      $('conta').innerHTML = ''; $('chips').innerHTML = ''; $('concluir').style.display = 'none';
+      $('cont').textContent = fila.length ? fila.length + ' foto(s) subindo' : '';
+      return;
+    }
+    const a = alvo;
+    $('topo').innerHTML = 'NF ' + esc(nfTxt()) + ' · ' + (a.tipo === 'VOLUME' ? 'Volumes fechados com etiqueta' : esc('Item ' + a.ix + '/' + (alvos.length - 1) + ' · ' + a.prod)) + '<small>' + esc(N.cli || '') + '</small>';
+    $('ean').textContent = Object.keys(mapaG).length ? '🔎 Bipe o EAN de cada unidade: conta e fotografa sozinho' : 'Sem EAN cadastrado: use o botão para fotografar e conte no + / −';
+    if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>';
+    else { const c = cont[a.item] || 0; $('conta').innerHTML = '<span>Contado</span><button data-c="-1">−</button><b style="color:' + (c === a.qtd ? '#66bb6a' : c > a.qtd ? '#ef5350' : '#fff') + '">' + c + ' / ' + a.qtd + '</b><button data-c="1">+</button>' + (a.g ? '' : '<span style="color:#aaa">sem EAN</span>'); }
+    $('chips').innerHTML = alvos.map((x, k) => { const fe = x.tipo === 'VOLUME' ? feitos['VOLUME|VOLUMES'] : itemOk(x); return '<button data-k="' + k + '" class="' + (x === a ? 'on ' : '') + (fe ? 'okc' : '') + '">' + (fe ? '✓ ' : '') + esc(x.chip) + (x.tipo === 'ITEM' ? ' ' + (cont[x.item] || 0) + '/' + x.qtd : '') + '</button>'; }).join('');
+    $('concluir').style.display = pronta() ? 'block' : 'none';
+    $('cont').textContent = ok + '/' + total + ' enviada(s)' + (falhas ? ' · tentando' : '');
   }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; alvo = alvos[+b.dataset.k]; desenhar(); });
+  $('conta').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !N) return;
+    if (b.dataset.v) vol = Math.max(0, vol + Number(b.dataset.v));
+    if (b.dataset.c) cont[alvo.item] = Math.max(0, (cont[alvo.item] || 0) + Number(b.dataset.c));
+    sincCont(); desenhar();
+  });
+  let tCont = null;
+  function sincCont() { clearTimeout(tCont); const nf = N.nf, c = Object.assign({}, cont), v = vol; tCont = setTimeout(() => post({ acao: 'contagem', nf: nf, cont: c, vol: v }).catch(() => { }), 1200); }
 
-  // marca d'água igual à do app
+  // ---------- foto ----------
   function marca(c, a) {
     const x = c.getContext('2d'), w = c.width, h = c.height;
     const fs = Math.max(16, Math.round(w / 42)), pad = Math.round(fs * .6), bh = fs * 2 + pad * 3;
     x.fillStyle = 'rgba(44,43,43,.82)'; x.fillRect(0, h - bh, w, bh);
     x.fillStyle = '#9A3334'; x.fillRect(0, h - bh, Math.round(fs * .35), bh);
     const d = new Date(), dt = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    const l1 = 'NF ' + nfTxt + '  •  ' + (a.tipo === 'ITEM' ? (a.item === 'TODOS' ? 'TODOS OS ITENS (' + itens.length + ')' : 'SKU ' + a.sku + '  •  item ' + a.ix + '/' + itens.length) : 'VOLUMES (' + (D.vol || '?') + ')');
-    const l2 = dt + '  •  ' + (D.conf || '') + '  •  ' + (D.transp || '');
+    const l1 = 'NF ' + nfTxt() + '  •  ' + (a.tipo === 'ITEM' ? 'SKU ' + a.sku + '  •  item ' + a.ix + '/' + (alvos.length - 1) : 'VOLUMES (' + vol + ')');
+    const l2 = dt + '  •  ' + BASE.conf + '  •  ' + (N.transp || '');
     x.fillStyle = '#fff'; x.font = '700 ' + fs + 'px Arial'; x.fillText(l1, pad * 2, h - bh + pad + fs * .85);
     x.font = '400 ' + Math.round(fs * .85) + 'px Arial'; x.fillText(l2, pad * 2, h - bh + pad * 2 + fs * 1.8);
   }
+  function capturar(a, auto) {
+    const v = $('v'); if (!v.videoWidth || !N) return;
+    const k = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    marca(c, a);
+    const fl = $('flash'); fl.style.background = auto ? '#2e7d32' : '#fff'; fl.style.opacity = '.8'; setTimeout(() => fl.style.opacity = '0', 160);
+    fila.push({ D: { u: BASE.u, p: BASE.p, dl: N.dl, nf: N.nf, cli: N.cli, conf: BASE.conf }, tipo: a.tipo, item: a.item, sku: a.sku, dataUrl: c.toDataURL('image/jpeg', .62) });
+    guardar(); total++; feitos[chave(a)] = 1; enviar();
+  }
+  $('disparo').addEventListener('click', () => {
+    if (modo !== 'nf') return;
+    const a = alvo; capturar(a, false); bip('ok');
+    if (a.tipo === 'ITEM' && !a.g && !(cont[a.item] > 0)) { cont[a.item] = a.qtd; sincCont(); }   // sem EAN: conta a quantidade da nota (ajuste no + / − se precisar)
+    if (a.tipo === 'ITEM' && itemOk(a)) alvo = proximo();
+    desenhar();
+  });
 
+  // ---------- envio em segundo plano ----------
+  const LS = 'cam_pend';
+  function guardar() { try { localStorage.setItem(LS, JSON.stringify(fila.map(f => ({ D: f.D, tipo: f.tipo, item: f.item, sku: f.sku, dataUrl: f.dataUrl })))); } catch (e) { } }
+  try { JSON.parse(localStorage.getItem(LS) || '[]').forEach(f => { fila.push(f); total++; }); } catch (e) { }
+  function enviar() {
+    while (ativos < 3) {
+      const f = fila.find(x => !x.env); if (!f) break;
+      f.env = true; ativos++;
+      const X = f.D;
+      fetch(X.u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ acao: 'foto', pin: X.p, dataLista: X.dl, nf: X.nf, cliente: X.cli, item: f.item, sku: f.sku, tipo: f.tipo, conferente: X.conf, dataUrl: f.dataUrl }) })
+        .then(() => { fila.splice(fila.indexOf(f), 1); ok++; falhas = 0; guardar(); })
+        .catch(() => { f.env = false; falhas = 1; msg(navigator.onLine ? 'Falha ao enviar, tentando de novo…' : 'Sem internet: as fotos ficam aqui e vão quando o sinal voltar.', 3000); return new Promise(r => setTimeout(r, navigator.onLine ? 3000 : 8000)); })
+        .finally(() => { ativos--; desenhar(); enviar(); });
+    }
+  }
+  window.addEventListener('online', enviar);
+  const esperarFila = () => new Promise(r => { if (!fila.length) return r(); const i = setInterval(() => { if (!fila.length) { clearInterval(i); r(); } }, 400); });
+
+  // ---------- concluir na câmera ----------
+  $('concluir').addEventListener('click', async () => {
+    if (concluindo || !pronta()) return;
+    concluindo = true; const nf = N.nf, txt = nfTxt();
+    tela('⏳ Concluindo a NF ' + esc(txt) + '…<br><small style="color:#aaa">' + (fila.length ? 'Terminando de enviar ' + fila.length + ' foto(s)' : 'Gravando a conferência') + '</small>');
+    await esperarFila();
+    try { await post({ acao: 'finalizar', nf: nf, dataLista: N.dl, conferente: BASE.conf, volumesConf: vol, contagens: cont }); } catch (e) { }
+    let st = null;
+    for (let i = 0; i < 8 && !(st && /CONFERIDA|AGUARDANDO|COLETADA/.test(st.status)); i++) { await new Promise(r => setTimeout(r, i ? 2500 : 1500)); try { st = await jsonp({ acao: 'status', nf: nf }); } catch (e) { } }
+    concluindo = false;
+    if (st && /CONFERIDA|AGUARDANDO|COLETADA/.test(st.status)) {
+      bip('fim'); B.ultima = txt; N = null; modo = 'danfe'; alvos = []; fecharTela(); desenhar();
+      msg('✓ NF ' + txt + ' concluída! Bipe a DANFE da próxima.', 3500, true);
+    } else {
+      bip('erro');
+      tela('⚠ Não consegui confirmar a conclusão da NF ' + esc(txt) + '.<br><br>Confira no app de conferência e conclua por lá se precisar.', '<button id="vtc">Voltar para a câmera</button>');
+      $('vtc').onclick = () => { fecharTela(); desenhar(); };
+    }
+  });
+
+  // ---------- abrir NF pela DANFE ----------
+  let abrindo = false;
+  async function abrirNF(q) {
+    if (abrindo) return; abrindo = true;
+    msg('Abrindo a NF…', 8000, true);
+    try {
+      const d = await jsonp({ acao: 'nf', q: q, conf: BASE.conf });
+      if (d.erro) { bip('erro'); msg(d.erro, 4500); }
+      else { bip('ok'); montar(d); msg('NF ' + nfTxt() + ' aberta: bipe os produtos', 2500, true); }
+    } catch (e) { bip('erro'); msg('Não consegui abrir a NF (' + e.message + ').', 4000); }
+    abrindo = false;
+  }
+  $('abrirNum').addEventListener('click', () => { const v = $('numNF').value.trim(); if (v) { $('numNF').blur(); abrirNF(v); } });
+
+  // ---------- leitura de códigos ----------
+  const visto = {};
+  function tratar(raw) {
+    const c = String(raw || '').replace(/\D/g, ''), agora = Date.now();
+    const antes = visto[c] || 0; visto[c] = agora;
+    if (agora - antes < 1500) return;      // o mesmo código continua na frente da câmera: não conta de novo
+    if (modo === 'danfe') { if (c.length === 44 && !abrindo) abrirNF(c); return; }
+    if (c.length === 44) { msg('Esta é uma DANFE. Conclua a NF ' + nfTxt() + ' antes de abrir outra.', 3000); return; }
+    const n = norm(c); if (n.length < 7) return;
+    const a = mapaG[n];
+    if (!a) { if (Object.keys(mapaG).length && c.length >= 8 && c.length <= 14) { bip('erro'); msg('⚠ EAN ' + c + ' NÃO é de nenhum item desta NF!', 4000); } return; }
+    if (!feitos[chave(a)]) capturar(a, true);
+    cont[a.item] = (cont[a.item] || 0) + 1; sincCont();
+    const q = cont[a.item];
+    if (q > a.qtd) { bip('erro'); msg('⚠ Item ' + a.ix + ': contado ' + q + ' de ' + a.qtd + ' — passou da nota!', 3500); }
+    else { bip('ok'); msg('Item ' + a.ix + ': ' + q + ' de ' + a.qtd + (q === a.qtd ? ' ✓' : ''), 1500, true); }
+    alvo = itemOk(a) ? proximo() : a;
+    desenhar();
+  }
+  async function leitor() {
+    let det = null;
+    if ('BarcodeDetector' in window) { try { det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] }); } catch (e) { } }
+    const v = $('v');
+    const parar = () => document.hidden || !v.videoWidth || $('tela').style.display === 'flex';
+    if (det) { setInterval(async () => { if (parar()) return; try { (await det.detect(v)).forEach(b => tratar(b.rawValue)); } catch (e) { } }, 300); return; }
+    try {
+      await new Promise((ok2, er) => { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'; sc.onload = ok2; sc.onerror = er; document.head.appendChild(sc); });
+      const hints = new Map(); hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E, ZXing.BarcodeFormat.CODE_128]);
+      const rd = new ZXing.MultiFormatReader(); rd.setHints(hints);
+      const cv = document.createElement('canvas');
+      setInterval(() => {
+        if (parar()) return;
+        const k = Math.min(1, 1000 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
+        cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+        try { tratar(rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()); } catch (e) { }
+      }, 400);
+    } catch (e) { $('ean').textContent = 'Leitura de código indisponível neste celular: use o botão e digite o nº da NF.'; }
+  }
+
+  // ---------- câmera ----------
   let cams = [], camIx = -1;
   const TRASEIRA = /back|rear|traseira|environment|trás|tras/i, FRONTAL = /front|frontal|user|selfie/i;
   async function ligar(c) {
     try { window._st && window._st.getTracks().forEach(t => t.stop()); } catch (e) { }
-    const st = await navigator.mediaDevices.getUserMedia(c);
-    window._st = st;
+    const st = await navigator.mediaDevices.getUserMedia(c); window._st = st;
     const v = $('v'); v.srcObject = st; try { await v.play(); } catch (e) { }
     return st;
   }
@@ -98,124 +272,40 @@
     desenhar();
     let st = null, erro = '';
     const tam = { width: { ideal: 1920 }, height: { ideal: 1440 } };
-    for (const c of [{ video: Object.assign({ facingMode: { exact: 'environment' } }, tam), audio: false },
-                     { video: Object.assign({ facingMode: 'environment' }, tam), audio: false },
-                     { video: true, audio: false }]) {
+    for (const c of [{ video: Object.assign({ facingMode: { exact: 'environment' } }, tam), audio: false }, { video: Object.assign({ facingMode: 'environment' }, tam), audio: false }, { video: true, audio: false }]) {
       try { st = await ligar(c); break; } catch (e) { erro = (e && e.name ? e.name + ': ' : '') + (e && e.message || e); }
     }
-    if (!st) { tela('Não consegui abrir a câmera (' + esc(erro) + ').<br><br>Toque no cadeado ao lado do endereço e permita a câmera, depois tente de novo.', '<button onclick="location.reload()">Tentar de novo</button>'); return; }
-    // depois da permissão os nomes das câmeras aparecem: se abriu a frontal, troca para a traseira
+    if (!st) { tela('Não consegui abrir a câmera (' + esc(erro) + ').<br><br>Toque no cadeado ao lado do endereço e permita a câmera.', '<button onclick="location.reload()">Tentar de novo</button>'); return false; }
     try {
       cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-      const atual = st.getVideoTracks()[0], lab = (atual && atual.label) || '', cfg = (atual && atual.getSettings && atual.getSettings()) || {};
+      const t = st.getVideoTracks()[0], lab = (t && t.label) || '', cfg = (t && t.getSettings && t.getSettings()) || {};
       camIx = Math.max(0, cams.findIndex(d => d.deviceId === cfg.deviceId));
       const frontal = cfg.facingMode === 'user' || FRONTAL.test(lab);
       if (frontal || !TRASEIRA.test(lab)) {
-        const k = cams.findIndex(d => TRASEIRA.test(d.label));
-        const alvoIx = k >= 0 ? k : (frontal ? cams.findIndex((d, i) => i !== camIx) : -1);
+        const k = cams.findIndex(d => TRASEIRA.test(d.label)), alvoIx = k >= 0 ? k : (frontal ? cams.findIndex((d, i) => i !== camIx) : -1);
         if (alvoIx >= 0 && alvoIx !== camIx) { await ligar({ video: Object.assign({ deviceId: { exact: cams[alvoIx].deviceId } }, tam), audio: false }); camIx = alvoIx; }
       }
     } catch (e) { }
     $('trocar').style.display = cams.length > 1 ? 'block' : 'none';
+    return true;
   }
-  window.trocarCamera = async function () {
-    if (cams.length < 2) return;
-    camIx = (camIx + 1) % cams.length;
-    try { await ligar({ video: { deviceId: { exact: cams[camIx].deviceId }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }); }
-    catch (e) { msg('Não consegui trocar de câmera.'); }
-  };
-
-  $('disparo').addEventListener('click', () => capturar(false));
-  function capturar(auto) {
-    const v = $('v'); if (!v.videoWidth) return;
-    const k = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
-    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
-    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-    const a = alvo; marca(c, a);
-    const fl = $('flash'); fl.style.background = auto ? '#2e7d32' : '#fff'; fl.style.opacity = '.8'; setTimeout(() => fl.style.opacity = '0', 160);
-    if (auto) { bip(1); msg('✓ EAN lido: foto do item ' + a.ix + ' tirada', 1800); }
-    try { navigator.vibrate && navigator.vibrate(30); } catch (e) { }
-    fila.push({ D: { u: D.u, p: D.p, dl: D.dl, nf: D.nf, cli: D.cli, conf: D.conf }, tipo: a.tipo, item: a.item, sku: a.sku, dataUrl: c.toDataURL('image/jpeg', .62) });
-    guardar();
-    total++; feitos[chave(a)] = 1;
-    if (a.tipo !== 'VOLUME') alvo = proximo();
-    desenhar(); enviar();
-  }
-
-  // envia até 3 fotos ao mesmo tempo
-  let ativos = 0;
-  function enviar() {
-    while (ativos < 3) {
-      const f = fila.find(x => !x.env);
-      if (!f) break;
-      f.env = true; ativos++;
-      const X = f.D || D;
-      fetch(X.u, {
-        method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ acao: 'foto', pin: X.p, dataLista: X.dl, nf: X.nf, cliente: X.cli, item: f.item, sku: f.sku, tipo: f.tipo, conferente: X.conf, dataUrl: f.dataUrl })
-      }).then(() => {
-        fila.splice(fila.indexOf(f), 1); ok++; falhas = 0; guardar();
-        if (!fila.length && window._fim) window._fim();
-      }).catch(() => {
-        f.env = false; falhas = fila.length;
-        msg(navigator.onLine ? 'Falha ao enviar, tentando de novo…' : 'Sem internet: as fotos ficam aqui e vão quando o sinal voltar.', 3000);
-        return new Promise(r => setTimeout(r, navigator.onLine ? 3000 : 8000));
-      }).finally(() => { ativos--; desenhar(); enviar(); });
-    }
-  }
-  window.addEventListener('online', enviar);
-  window.addEventListener('beforeunload', e => { if (fila.length) { e.preventDefault(); e.returnValue = ''; } });
+  $('trocar').addEventListener('click', async () => {
+    if (cams.length < 2) return; camIx = (camIx + 1) % cams.length;
+    try { await ligar({ video: { deviceId: { exact: cams[camIx].deviceId }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }); } catch (e) { msg('Não consegui trocar de câmera.'); }
+  });
 
   $('pronto').addEventListener('click', () => {
     try { window._st && window._st.getTracks().forEach(t => t.stop()); } catch (e) { }
-    const fim = () => tela('✓ ' + ok + ' foto(s) enviada(s) para a NF ' + nfTxt + '.<br><br>Pode fechar esta aba.', '<button onclick="window.close()">Fechar esta aba</button>');
+    if (N) sincCont();
+    const fim = () => tela('✓ ' + ok + ' foto(s) enviada(s).<br><br>Pode voltar para o app e fechar esta aba.', '<button onclick="window.close()">Fechar esta aba</button>');
     if (!fila.length) return fim();
-    window._fim = fim;
     tela('📤 Enviando ' + fila.length + ' foto(s) em segundo plano…<br><br><b>Pode voltar para o app agora.</b><br><small style="color:#aaa">Só não feche esta aba até terminar. Se ela for fechada, as fotos ficam guardadas e vão na próxima vez que abrir a câmera.</small>');
+    esperarFila().then(fim);
   });
 
-  // ===== leitura do EAN: foto automática do item =====
-  function norm(c) { return String(c || '').replace(/\D/g, '').replace(/^0+/, ''); }
-  const mapaG = {};
-  alvos.forEach(a => { if (a.tipo === 'ITEM') String(a.g || '').split(/[\s,;]+/).forEach(g => { const n = norm(g); if (n.length >= 7) mapaG[n] = a; }); });
-  let ac = null;
-  function bip(bom) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), gn = ac.createGain(); o.frequency.value = bom ? 1200 : 220; o.type = bom ? 'sine' : 'square'; gn.gain.setValueAtTime(.2, ac.currentTime); gn.gain.exponentialRampToValueAtTime(.001, ac.currentTime + (bom ? .12 : .4)); o.connect(gn); gn.connect(ac.destination); o.start(); o.stop(ac.currentTime + (bom ? .12 : .4)); } catch (e) { } try { navigator.vibrate && navigator.vibrate(bom ? 60 : [200, 80, 200]); } catch (e) { } }
-  let ultimo = '', ultT = 0;
-  function tratar(raw, formato) {
-    const c = norm(raw); if (c.length < 7) return;
-    const agora = Date.now(); if (c === ultimo && agora - ultT < 4000) return;
-    ultimo = c; ultT = agora;
-    const a = mapaG[c];
-    if (!a) { if (/ean|upc/i.test(formato || 'ean') && Object.keys(mapaG).length) { bip(0); msg('⚠ EAN ' + raw + ' NÃO é de nenhum item desta NF!', 4000); } return; }
-    if (feitos[chave(a)]) { msg('✓ Item ' + a.ix + ' já tem foto', 1500); return; }
-    alvo = a; desenhar(); capturar(true);
-  }
-  async function lerCodigos() {
-    if (!Object.keys(mapaG).length) return;
-    let det = null;
-    if ('BarcodeDetector' in window) { try { det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }); } catch (e) { } }
-    if (det) {
-      $('ean').textContent = '🔎 Leitura de EAN ligada: aponte para o código de barras do produto';
-      const v = $('v');
-      setInterval(async () => { if (document.hidden || !v.videoWidth || $('tela').style.display === 'flex') return; try { (await det.detect(v)).forEach(b => tratar(b.rawValue, b.format)); } catch (e) { } }, 350);
-      return;
-    }
-    try {   // celulares sem leitor nativo: biblioteca ZXing
-      await new Promise((ok, er) => { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'; sc.onload = ok; sc.onerror = er; document.head.appendChild(sc); });
-      const hints = new Map(); hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
-      const rd = new ZXing.MultiFormatReader(); rd.setHints(hints);
-      const cv = document.createElement('canvas'), v = $('v');
-      $('ean').textContent = '🔎 Leitura de EAN ligada: aponte para o código de barras do produto';
-      setInterval(() => {
-        if (document.hidden || !v.videoWidth || $('tela').style.display === 'flex') return;
-        const k = Math.min(1, 900 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
-        const cx = cv.getContext('2d'); cx.drawImage(v, 0, 0, cv.width, cv.height);
-        try { const src = new ZXing.HTMLCanvasElementLuminanceSource(cv); const r = rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src))); tratar(r.getText(), 'ean'); } catch (e) { }
-      }, 450);
-    } catch (e) { $('ean').textContent = 'Leitura de EAN indisponível neste celular: use o botão para fotografar.'; }
-  }
-
-  iniciar().then(lerCodigos);
+  // ---------- início ----------
+  if (B.nf) montar({ nf: B.nf, dl: B.dl, cli: B.cli, transp: B.transp, vol: B.vol, volEsp: B.volEsp, itens: B.itens, feitos: B.feitos, cont: B.cont });
+  iniciar().then(okc => { if (okc) leitor(); });
   if (fila.length) enviar();
 })();
 </script>
