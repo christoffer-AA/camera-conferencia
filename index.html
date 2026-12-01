@@ -115,7 +115,7 @@
       $('topo').innerHTML = '📄 Bipe o código de barras da DANFE<small>' + (B.ultima ? 'NF ' + esc(B.ultima) + ' concluída ✓ · ' : '') + 'A NF abre sozinha para conferir</small>';
       $('ean').textContent = '🔎 Aponte para o código de barras grande da DANFE (a chave de acesso)';
       $('conta').innerHTML = ''; $('chips').innerHTML = ''; $('concluir').style.display = 'none';
-      $('cont').textContent = fila.length ? fila.length + ' foto(s) subindo' : '';
+      $('cont').textContent = (fila.length ? fila.length + ' foto(s) subindo' : '') + (fins.length ? (fila.length ? ' · ' : '') + fins.length + ' concluindo' : '');
       return;
     }
     const a = alvo;
@@ -186,24 +186,36 @@
   window.addEventListener('online', enviar);
   const esperarFila = () => new Promise(r => { if (!fila.length) return r(); const i = setInterval(() => { if (!fila.length) { clearInterval(i); r(); } }, 400); });
 
-  // ---------- concluir na câmera ----------
-  $('concluir').addEventListener('click', async () => {
-    if (concluindo || !pronta()) return;
-    concluindo = true; const nf = N.nf, txt = nfTxt();
-    tela('⏳ Concluindo a NF ' + esc(txt) + '…<br><small style="color:#aaa">' + (fila.length ? 'Terminando de enviar ' + fila.length + ' foto(s)' : 'Gravando a conferência') + '</small>');
-    await esperarFila();
-    try { await post({ acao: 'finalizar', nf: nf, dataLista: N.dl, conferente: BASE.conf, volumesConf: vol, contagens: cont }); } catch (e) { }
-    let st = null;
-    for (let i = 0; i < 8 && !(st && /CONFERIDA|AGUARDANDO|COLETADA/.test(st.status)); i++) { await new Promise(r => setTimeout(r, i ? 2500 : 1500)); try { st = await jsonp({ acao: 'status', nf: nf }); } catch (e) { } }
-    concluindo = false;
-    if (st && /CONFERIDA|AGUARDANDO|COLETADA/.test(st.status)) {
-      bip('fim'); B.ultima = txt; N = null; modo = 'danfe'; alvos = []; fecharTela(); desenhar();
-      msg('✓ NF ' + txt + ' concluída! Bipe a DANFE da próxima.', 3500, true);
-    } else {
-      bip('erro');
-      tela('⚠ Não consegui confirmar a conclusão da NF ' + esc(txt) + '.<br><br>Confira no app de conferência e conclua por lá se precisar.', '<button id="vtc">Voltar para a câmera</button>');
-      $('vtc').onclick = () => { fecharTela(); desenhar(); };
+  // ---------- concluir na câmera (na hora; termina por trás) ----------
+  const LSF = 'cam_fin';
+  let fins = [];
+  try { fins = JSON.parse(localStorage.getItem(LSF) || '[]'); } catch (e) { }
+  const guardarFins = () => { try { localStorage.setItem(LSF, JSON.stringify(fins)); } catch (e) { } };
+  let finRodando = false;
+  async function processarFins() {
+    if (finRodando) return; finRodando = true;
+    while (fins.length) {
+      const t = fins[0];
+      // espera as fotos dessa NF terminarem de subir
+      while (fila.some(f => f.D && f.D.nf === t.nf)) await new Promise(r => setTimeout(r, 700));
+      let st = null;
+      try { await fetch(t.u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'finalizar', pin: t.p, nf: t.nf, dataLista: t.dl, conferente: t.conf, volumesConf: t.vol, contagens: t.cont }) }); } catch (e) { await new Promise(r => setTimeout(r, 4000)); continue; }
+      for (let i = 0; i < 10 && !(st && /CONFERIDA|AGUARDANDO|COLETADA/.test(st.status)); i++) { await new Promise(r => setTimeout(r, 1000)); try { st = await jsonp({ acao: 'status', nf: t.nf }); } catch (e) { } }
+      fins.shift(); guardarFins();
+      const txt = String(t.nf).replace(/^R32M-/, '');
+      if (st && /CONFERIDA|AGUARDANDO|COLETADA/.test(st.status)) { if (modo === 'danfe') msg('✓ NF ' + txt + ' concluída', 2000, true); }
+      else { bip('erro'); msg('⚠ A NF ' + txt + ' não concluiu: abra no app e confira.', 6000); }
+      desenhar();
     }
+    finRodando = false;
+  }
+  $('concluir').addEventListener('click', () => {
+    if (!pronta()) return;
+    const txt = nfTxt();
+    fins.push({ u: BASE.u, p: BASE.p, conf: BASE.conf, nf: N.nf, dl: N.dl, vol: vol, cont: Object.assign({}, cont) }); guardarFins();
+    bip('fim'); B.ultima = txt; N = null; modo = 'danfe'; alvos = []; desenhar();
+    msg('✓ NF ' + txt + ' concluída! Já pode bipar a próxima DANFE.', 3000, true);
+    processarFins();
   });
 
   // ---------- abrir NF pela DANFE ----------
@@ -298,15 +310,16 @@
     try { window._st && window._st.getTracks().forEach(t => t.stop()); } catch (e) { }
     if (N) sincCont();
     const fim = () => tela('✓ ' + ok + ' foto(s) enviada(s).<br><br>Pode voltar para o app e fechar esta aba.', '<button onclick="window.close()">Fechar esta aba</button>');
-    if (!fila.length) return fim();
+    if (!fila.length && !fins.length) return fim();
     tela('📤 Enviando ' + fila.length + ' foto(s) em segundo plano…<br><br><b>Pode voltar para o app agora.</b><br><small style="color:#aaa">Só não feche esta aba até terminar. Se ela for fechada, as fotos ficam guardadas e vão na próxima vez que abrir a câmera.</small>');
-    esperarFila().then(fim);
+    esperarFila().then(() => new Promise(r => { const i = setInterval(() => { if (!fins.length) { clearInterval(i); r(); } }, 500); })).then(fim);
   });
 
   // ---------- início ----------
   if (B.nf) montar({ nf: B.nf, dl: B.dl, cli: B.cli, transp: B.transp, vol: B.vol, volEsp: B.volEsp, itens: B.itens, feitos: B.feitos, cont: B.cont });
   iniciar().then(okc => { if (okc) leitor(); });
   if (fila.length) enviar();
+  if (fins.length) processarFins();
 })();
 </script>
 </body>
