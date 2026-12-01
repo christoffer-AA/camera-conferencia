@@ -30,7 +30,7 @@
 <body>
 <div id="app">
   <div id="topo">Carregando…</div>
-  <div id="visor"><video id="v" autoplay playsinline muted></video><div id="flash"></div></div>
+  <div id="visor"><video id="v" autoplay playsinline muted></video><div id="flash"></div><button id="trocar" onclick="trocarCamera()" style="display:none;position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:9px 13px;font-size:14px">🔄 Trocar câmera</button></div>
   <div id="chips"></div>
   <div id="base"><button id="pronto">✓ Pronto</button><button id="disparo" aria-label="Tirar foto"></button><div id="cont"></div></div>
 </div>
@@ -82,16 +82,45 @@
     x.font = '400 ' + Math.round(fs * .85) + 'px Arial'; x.fillText(l2, pad * 2, h - bh + pad * 2 + fs * 1.8);
   }
 
+  let cams = [], camIx = -1;
+  const TRASEIRA = /back|rear|traseira|environment|trás|tras/i, FRONTAL = /front|frontal|user|selfie/i;
+  async function ligar(c) {
+    try { window._st && window._st.getTracks().forEach(t => t.stop()); } catch (e) { }
+    const st = await navigator.mediaDevices.getUserMedia(c);
+    window._st = st;
+    const v = $('v'); v.srcObject = st; try { await v.play(); } catch (e) { }
+    return st;
+  }
   async function iniciar() {
     desenhar();
     let st = null, erro = '';
-    for (const c of [{ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }, { video: true, audio: false }]) {
-      try { st = await navigator.mediaDevices.getUserMedia(c); break; } catch (e) { erro = (e && e.name ? e.name + ': ' : '') + (e && e.message || e); }
+    const tam = { width: { ideal: 1920 }, height: { ideal: 1440 } };
+    for (const c of [{ video: Object.assign({ facingMode: { exact: 'environment' } }, tam), audio: false },
+                     { video: Object.assign({ facingMode: 'environment' }, tam), audio: false },
+                     { video: true, audio: false }]) {
+      try { st = await ligar(c); break; } catch (e) { erro = (e && e.name ? e.name + ': ' : '') + (e && e.message || e); }
     }
     if (!st) { tela('Não consegui abrir a câmera (' + esc(erro) + ').<br><br>Toque no cadeado ao lado do endereço e permita a câmera, depois tente de novo.', '<button onclick="location.reload()">Tentar de novo</button>'); return; }
-    window._st = st;
-    const v = $('v'); v.srcObject = st; try { await v.play(); } catch (e) { }
+    // depois da permissão os nomes das câmeras aparecem: se abriu a frontal, troca para a traseira
+    try {
+      cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+      const atual = st.getVideoTracks()[0], lab = (atual && atual.label) || '', cfg = (atual && atual.getSettings && atual.getSettings()) || {};
+      camIx = Math.max(0, cams.findIndex(d => d.deviceId === cfg.deviceId));
+      const frontal = cfg.facingMode === 'user' || FRONTAL.test(lab);
+      if (frontal || !TRASEIRA.test(lab)) {
+        const k = cams.findIndex(d => TRASEIRA.test(d.label));
+        const alvoIx = k >= 0 ? k : (frontal ? cams.findIndex((d, i) => i !== camIx) : -1);
+        if (alvoIx >= 0 && alvoIx !== camIx) { await ligar({ video: Object.assign({ deviceId: { exact: cams[alvoIx].deviceId } }, tam), audio: false }); camIx = alvoIx; }
+      }
+    } catch (e) { }
+    $('trocar').style.display = cams.length > 1 ? 'block' : 'none';
   }
+  window.trocarCamera = async function () {
+    if (cams.length < 2) return;
+    camIx = (camIx + 1) % cams.length;
+    try { await ligar({ video: { deviceId: { exact: cams[camIx].deviceId }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }); }
+    catch (e) { msg('Não consegui trocar de câmera.'); }
+  };
 
   $('disparo').addEventListener('click', () => {
     const v = $('v'); if (!v.videoWidth) return;
