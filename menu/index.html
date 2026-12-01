@@ -42,6 +42,10 @@
 <main id="tela"></main>
 <footer>Araucária Operações · Expedição e estoque</footer>
 <script>
+  // Link do Painel de Envios: tem chave de acesso, então não fica no código público.
+  // Chega uma vez pelo link de configuração (#painel=...) e fica guardado só neste aparelho.
+  try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get('painel')) { localStorage.setItem('painel_url', h.get('painel')); history.replaceState(null, '', location.pathname); } } catch (e) { }
+  const PAINEL = (() => { try { return localStorage.getItem('painel_url') || ''; } catch (e) { return ''; } })();
   const BASE = (() => { try { return JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { return null; } })();
   const WMS = 'https://script.google.com/macros/s/AKfycbzil7HG4irVjlKfcIpSdd9Bn1qZeeNoei6E0sQy8081WGxL11V0HJMguXezywxL4AgA/exec';
   const I = {
@@ -71,7 +75,7 @@
     conf: { t: 'Conferência expedição', d: 'Escolha como vai conferir', itens: [
       { id: 'cam', t: 'Câmera · Bipe a DANFE', d: 'Conferir bipando a DANFE e os produtos', u: '../', dest: 1 },
       { id: 'lista', t: 'App de conferência', d: 'Lista de NFs, itens para separar e gestor', u: BASE && BASE.u ? BASE.u : '', app: 1 },
-      { id: 'plan', t: 'Painel de Envios', d: 'Transportadoras, prazos, coletas e fotos', u: '' }
+      { id: 'plan', t: 'Painel de Envios', d: 'Transportadoras, prazos, coletas e fotos', u: PAINEL, painel: 1 }
     ] },
     dev: { t: 'Devoluções', d: 'Escolha o que vai fazer', itens: [
       { id: 'dev', t: 'Fluxo de devoluções', d: 'Projeto WMS de devoluções: entrada, quarentena, buffer e volta ao estoque', u: '' },
@@ -85,7 +89,7 @@
     const cls = 'app' + (a.dest ? ' dest' : '') + (pend ? ' pend' : '');
     const conteudo = icone(a.id) + '<b>' + esc(a.t) + '</b><small>' + esc(a.d) + (pend ? '<br>(link pendente)' : '') + '</small>';
     if (a.sub) return '<button class="' + cls + '" data-sub="' + a.sub + '">' + conteudo + '</button>';
-    if (pend) return '<button class="' + cls + '" data-pend="' + (a.app ? 'app' : '1') + '">' + conteudo + '</button>';
+    if (pend) return '<button class="' + cls + '" data-pend="' + (a.app ? 'app' : a.painel ? 'painel' : '1') + '">' + conteudo + '</button>';
     return '<a class="' + cls + '" href="' + esc(a.u) + '">' + conteudo + '</a>';
   }
   function home() {
@@ -101,7 +105,7 @@
     if (el.dataset.sub) return sub(el.dataset.sub, true);
     if (el.dataset.home) return history.back();
     const av = document.getElementById('aviso'); av.style.display = 'block';
-    av.textContent = el.dataset.pend === 'app' ? 'Primeira vez neste aparelho: abra o app de conferência pelo link de sempre e toque em Bipar na lista uma vez. Depois este botão passa a funcionar.' : 'Este aplicativo ainda não tem link cadastrado.';
+    av.textContent = el.dataset.pend === 'painel' ? 'Painel ainda não configurado neste aparelho: abra uma vez o link de configuração do Painel que o gestor tem.' : el.dataset.pend === 'app' ? 'Primeira vez neste aparelho: abra o app de conferência pelo link de sempre e toque em Bipar na lista uma vez. Depois este botão passa a funcionar.' : 'Este aplicativo ainda não tem link cadastrado.';
   });
   window.addEventListener('popstate', e => { const k = e.state && e.state.s; k ? sub(k) : home(); });
   if (BASE && BASE.conf) document.getElementById('quem').textContent = BASE.conf;
