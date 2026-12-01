@@ -222,8 +222,13 @@
   let abrindo = false;
   // pré-carga: todas as NFs da lista ficam no celular, a NF abre na hora ao bipar
   let PRE = {};
-  function preCarregar() { jsonp({ acao: 'pre' }).then(d => { if (d && d.nfs) { const m = {}; d.nfs.forEach(n => m[n.nf] = n); PRE = m; } }).catch(() => { }); }
+  function preCarregar() { jsonp({ acao: 'pre' }).then(d => { if (d && d.nfs) { const m = {}; d.nfs.forEach(n => m[n.nf] = n); PRE = m; completarEans(); } }).catch(() => { }); }
   preCarregar(); setInterval(preCarregar, 180000);
+  function completarEans() {   // a NF aberta pelo app vem sem EAN: completa com a pré-carga
+    const p = N && PRE[N.nf]; if (!p) return; let mudou = false;
+    (p.itens || []).forEach(it => { const a = alvos.find(x => x.item === it.k); if (a && it.g && !a.g) { a.g = it.g; mudou = true; String(it.g).split(/[\s,;]+/).forEach(g => { const n = norm(g); if (n.length >= 7) mapaG[n] = a; }); } });
+    if (mudou) desenhar();
+  }
   function nfDe(q) {
     const s = String(q || '').replace(/\D/g, '');
     if (s.length === 44) return (s.substr(6, 14) === '47009181000180' ? 'R32M-' : '') + String(parseInt(s.substr(25, 9), 10));
