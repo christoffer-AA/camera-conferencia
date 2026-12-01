@@ -124,36 +124,36 @@
 
   $('disparo').addEventListener('click', () => {
     const v = $('v'); if (!v.videoWidth) return;
-    const k = Math.min(1, 1152 / Math.max(v.videoWidth, v.videoHeight));
+    const k = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
     const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
     const a = alvo; marca(c, a);
     const fl = $('flash'); fl.style.opacity = '.8'; setTimeout(() => fl.style.opacity = '0', 120);
     try { navigator.vibrate && navigator.vibrate(30); } catch (e) { }
-    fila.push({ tipo: a.tipo, item: a.item, sku: a.sku, dataUrl: c.toDataURL('image/jpeg', .7), t: 0 });
+    fila.push({ tipo: a.tipo, item: a.item, sku: a.sku, dataUrl: c.toDataURL('image/jpeg', .62), t: 0 });
     total++; feitos[chave(a)] = 1;
     if (a.tipo !== 'VOLUME') alvo = proximo();
     desenhar(); enviar();
   });
 
-  async function enviar() {
-    if (enviando) return; enviando = true;
-    while (fila.length) {
-      const f = fila[0];
-      try {
-        await fetch(D.u, {
-          method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ acao: 'foto', pin: D.p, dataLista: D.dl, nf: D.nf, cliente: D.cli, item: f.item, sku: f.sku, tipo: f.tipo, conferente: D.conf, dataUrl: f.dataUrl })
-        });
-        fila.shift(); ok++; falhas = 0;
-      } catch (e) {
-        falhas = fila.length; desenhar();
+  // envia até 3 fotos ao mesmo tempo
+  let ativos = 0;
+  function enviar() {
+    while (ativos < 3) {
+      const f = fila.find(x => !x.env);
+      if (!f) break;
+      f.env = true; ativos++;
+      fetch(D.u, {
+        method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ acao: 'foto', pin: D.p, dataLista: D.dl, nf: D.nf, cliente: D.cli, item: f.item, sku: f.sku, tipo: f.tipo, conferente: D.conf, dataUrl: f.dataUrl })
+      }).then(() => {
+        fila.splice(fila.indexOf(f), 1); ok++; falhas = 0;
+      }).catch(() => {
+        f.env = false; falhas = fila.length;
         msg(navigator.onLine ? 'Falha ao enviar, tentando de novo…' : 'Sem internet: as fotos ficam aqui e vão quando o sinal voltar.', 3000);
-        await new Promise(r => setTimeout(r, navigator.onLine ? 3000 : 8000));
-      }
-      desenhar();
+        return new Promise(r => setTimeout(r, navigator.onLine ? 3000 : 8000));
+      }).finally(() => { ativos--; desenhar(); enviar(); });
     }
-    enviando = false;
   }
   window.addEventListener('online', enviar);
   window.addEventListener('beforeunload', e => { if (fila.length) { e.preventDefault(); e.returnValue = ''; } });
