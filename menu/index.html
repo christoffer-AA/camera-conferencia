@@ -11,6 +11,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;min-height:100vh;background:#f5f3f2;color:#2C2B2B;font:16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
   header{background:#fff;border-bottom:4px solid #9A3334;padding:14px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .logo{height:56px;width:auto;display:block}
   .marca{display:flex;align-items:center;gap:12px}
   .selo{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#2C2B2B,#9A3334);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px}
   .nome{line-height:1.05}.nome b{display:block;color:#606062;font-size:22px;letter-spacing:1px}.nome span{color:#9A3334;font-weight:700;letter-spacing:3px;font-size:13px}
@@ -35,7 +36,7 @@
 </head>
 <body>
 <header>
-  <div class="marca"><div class="selo">A</div><div class="nome"><b>ARAUCÁRIA</b><span>ATACADISTA</span><i>MÁQUINAS</i></div></div>
+  <img class="logo" src="logo.png" alt="Araucária Atacadista Máquinas">
   <div id="quem"></div>
 </header>
 <main id="tela"></main>
@@ -70,10 +71,10 @@
     conf: { t: 'Conferência expedição', d: 'Escolha como vai conferir', itens: [
       { id: 'cam', t: 'Câmera · Bipe a DANFE', d: 'Conferir bipando a DANFE e os produtos', u: '../', dest: 1 },
       { id: 'lista', t: 'App de conferência', d: 'Lista de NFs, itens para separar e gestor', u: BASE && BASE.u ? BASE.u : '', app: 1 },
-      { id: 'plan', t: 'Planilha de Envios', d: 'CT-e, transportadora e coletado', u: 'https://docs.google.com/spreadsheets/d/1pdCttV2eSgUhDfzp-8IMmMCgJoiENag7LO62naJzfmw/edit' }
+      { id: 'plan', t: 'Painel de Envios', d: 'Transportadoras, prazos, coletas e fotos', u: '' }
     ] },
     dev: { t: 'Devoluções', d: 'Escolha o que vai fazer', itens: [
-      { id: 'dev', t: 'Fluxo de devoluções', d: 'Entrada, quarentena e volta ao estoque', u: '' },
+      { id: 'dev', t: 'Fluxo de devoluções', d: 'Projeto WMS de devoluções: entrada, quarentena, buffer e volta ao estoque', u: '' },
       { id: 'rec2', t: 'Reclamações ML', d: 'Acompanhamento no Asana', u: 'https://app.asana.com/1/1210824816591397/project/1220850079200583' }
     ] }
   };
