@@ -48,7 +48,7 @@
   const PAINEL = (() => { try { return localStorage.getItem('painel_url') || ''; } catch (e) { return ''; } })();
   const BASE = (() => { try { return JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { return null; } })();
   const WMS = 'https://script.google.com/macros/s/AKfycbzil7HG4irVjlKfcIpSdd9Bn1qZeeNoei6E0sQy8081WGxL11V0HJMguXezywxL4AgA/exec';
-  const EST = 'https://script.google.com/macros/s/AKfycbyz4xvxkemYZM7Wtm3q6uKW7Rg4uT_nSYG6dxM_U_k9ctpEB_I5J9GQqBfuo1FErPZ64A/exec';   // WMS estoque (homologação)
+  const EST = 'https://script.google.com/a/macros/araucariaatacadista.com.br/s/AKfycbw6xROT1p9QFORfLjTqvwJcnATH0PBvRv1bqktFUnOhmThZr5wmaZ2t6a3_pUZhjnkcJw/exec';   // WMS estoque (homologação, conta christoffer@, login pela conta do tablet)
   const I = {
     pre: '<path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 16l2 2 4-4"/>',
     rec: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
