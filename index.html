@@ -289,8 +289,8 @@
       const cv = document.createElement('canvas');
       setInterval(() => {
         if (parar()) return;
-        const k = Math.min(1, 1000 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
-        cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+        const sh = v.videoHeight * .4, sy = (v.videoHeight - sh) / 2, k = Math.min(1, 720 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = sh * k;
+        cv.getContext('2d').drawImage(v, 0, sy, v.videoWidth, sh, 0, 0, cv.width, cv.height);
         try { tratar(rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()); } catch (e) { }
       }, 400);
     } catch (e) { $('ean').textContent = 'Leitura de código indisponível neste celular: use o botão e digite o nº da NF.'; }
@@ -308,10 +308,13 @@
   async function iniciar() {
     desenhar();
     let st = null, erro = '';
-    const tam = { width: { ideal: 1920 }, height: { ideal: 1440 } };
-    for (const c of [{ video: Object.assign({ facingMode: { exact: 'environment' } }, tam), audio: false }, { video: Object.assign({ facingMode: 'environment' }, tam), audio: false }, { video: true, audio: false }]) {
+    const tam = { width: { ideal: 1280 }, height: { ideal: 960 } };
+    let salvo = ''; try { salvo = localStorage.getItem('cam_dev') || ''; } catch (e) { }
+    const tent = salvo ? [{ video: Object.assign({ deviceId: { exact: salvo } }, tam), audio: false }] : [];
+    for (const c of tent.concat([{ video: Object.assign({ facingMode: { exact: 'environment' } }, tam), audio: false }, { video: Object.assign({ facingMode: 'environment' }, tam), audio: false }, { video: true, audio: false }])) {
       try { st = await ligar(c); break; } catch (e) { erro = (e && e.name ? e.name + ': ' : '') + (e && e.message || e); }
     }
+    if (st && salvo) { cams = []; try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); camIx = Math.max(0, cams.findIndex(d => d.deviceId === salvo)); } catch (e) { } $('trocar').style.display = cams.length > 1 ? 'block' : 'none'; return true; }   // câmera já escolhida antes: abre direto
     if (!st) { tela('Não consegui abrir a câmera (' + esc(erro) + ').<br><br>Toque no cadeado ao lado do endereço e permita a câmera.', '<button onclick="location.reload()">Tentar de novo</button>'); return false; }
     try {
       cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
@@ -323,12 +326,13 @@
         if (alvoIx >= 0 && alvoIx !== camIx) { await ligar({ video: Object.assign({ deviceId: { exact: cams[alvoIx].deviceId } }, tam), audio: false }); camIx = alvoIx; }
       }
     } catch (e) { }
+    try { localStorage.setItem('cam_dev', cams[camIx].deviceId); } catch (e) { }
     $('trocar').style.display = cams.length > 1 ? 'block' : 'none';
     return true;
   }
   $('trocar').addEventListener('click', async () => {
     if (cams.length < 2) return; camIx = (camIx + 1) % cams.length;
-    try { await ligar({ video: { deviceId: { exact: cams[camIx].deviceId }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }); } catch (e) { msg('Não consegui trocar de câmera.'); }
+    try { await ligar({ video: { deviceId: { exact: cams[camIx].deviceId }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }); try { localStorage.setItem('cam_dev', cams[camIx].deviceId); } catch (e) { } } catch (e) { msg('Não consegui trocar de câmera.'); }
   });
 
   $('pronto').addEventListener('click', () => {
@@ -342,7 +346,7 @@
 
   // ---------- início ----------
   if (B.nf) montar({ nf: B.nf, dl: B.dl, cli: B.cli, transp: B.transp, vol: B.vol, volEsp: B.volEsp, itens: B.itens, feitos: B.feitos, cont: B.cont });
-  iniciar().then(okc => { if (okc) leitor(); });
+  leitor(); iniciar();   // o leitor de código carrega junto com a câmera
   if (fila.length) enviar();
   if (fins.length) processarFins();
 })();
