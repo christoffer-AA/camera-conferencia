@@ -213,15 +213,40 @@
     if (!pronta()) return;
     const txt = nfTxt();
     fins.push({ u: BASE.u, p: BASE.p, conf: BASE.conf, nf: N.nf, dl: N.dl, vol: vol, cont: Object.assign({}, cont) }); guardarFins();
-    bip('fim'); B.ultima = txt; N = null; modo = 'danfe'; alvos = []; desenhar();
+    delete PRE[N.nf]; bip('fim'); B.ultima = txt; N = null; modo = 'danfe'; alvos = []; desenhar();
     msg('✓ NF ' + txt + ' concluída! Já pode bipar a próxima DANFE.', 3000, true);
     processarFins();
   });
 
   // ---------- abrir NF pela DANFE ----------
   let abrindo = false;
+  // pré-carga: todas as NFs da lista ficam no celular, a NF abre na hora ao bipar
+  let PRE = {};
+  function preCarregar() { jsonp({ acao: 'pre' }).then(d => { if (d && d.nfs) { const m = {}; d.nfs.forEach(n => m[n.nf] = n); PRE = m; } }).catch(() => { }); }
+  preCarregar(); setInterval(preCarregar, 180000);
+  function nfDe(q) {
+    const s = String(q || '').replace(/\D/g, '');
+    if (s.length === 44) return (s.substr(6, 14) === '47009181000180' ? 'R32M-' : '') + String(parseInt(s.substr(25, 9), 10));
+    const num = s.replace(/^0+/, ''); return Object.keys(PRE).find(k => k.replace(/^R32M-/, '') === num) || '';
+  }
   async function abrirNF(q) {
-    if (abrindo) return; abrindo = true;
+    if (abrindo) return;
+    const local = PRE[nfDe(q)];
+    if (local) {   // abre na hora; o servidor assume a NF e completa em segundo plano
+      bip('ok'); montar(JSON.parse(JSON.stringify(local))); msg('NF ' + nfTxt() + ' aberta: bipe os produtos', 2500, true);
+      const nf = local.nf;
+      jsonp({ acao: 'nf', q: q, conf: BASE.conf }).then(d => {
+        if (!N || N.nf !== nf) return;
+        if (d.erro) { bip('erro'); N = null; modo = 'danfe'; alvos = []; desenhar(); msg(d.erro, 4500); delete PRE[nf]; return; }
+        N.dl = d.dl;
+        (d.feitos || []).forEach(k => { feitos[k] = 1; });
+        Object.keys(d.cont || {}).forEach(k => { cont[k] = Math.max(cont[k] || 0, d.cont[k]); });
+        (d.itens || []).forEach(it => { const a = alvos.find(x => x.item === it.k); if (a && it.g && !a.g) { a.g = it.g; String(it.g).split(/[\s,;]+/).forEach(g => { const n = norm(g); if (n.length >= 7) mapaG[n] = a; }); } });
+        desenhar();
+      }).catch(() => { });
+      return;
+    }
+    abrindo = true;
     msg('Abrindo a NF…', 8000, true);
     try {
       const d = await jsonp({ acao: 'nf', q: q, conf: BASE.conf });
