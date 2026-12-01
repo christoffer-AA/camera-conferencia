@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#9A3334">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
 <title>Câmera · Conferência de Expedição</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -59,7 +63,9 @@
   const norm = c => String(c || '').replace(/\D/g, '').replace(/^0+/, '');
   let B = null;
   try { B = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { }
-  if (!B || !B.u || !B.p) { tela('Abra a câmera pelo app de conferência (botão 📷 na NF ou Bipar na lista).'); return; }
+  if (B && B.u && B.p) { try { localStorage.setItem('cam_base', JSON.stringify({ u: B.u, p: B.p, conf: B.conf || '' })); } catch (e) { } }
+  else { try { B = JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { B = null; } }   // aberto pelo ícone da tela inicial: começa no "Bipe a DANFE"
+  if (!B || !B.u || !B.p) { tela('Abra a câmera uma vez pelo app de conferência (botão Bipar na lista). Depois o ícone da tela inicial abre direto.'); return; }
   history.replaceState(null, '', location.pathname);   // tira o PIN da barra de endereço
   const BASE = { u: B.u, p: B.p, conf: B.conf || '' };
 
@@ -356,5 +362,6 @@
   if (fins.length) processarFins();
 })();
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });</script>
 </body>
 </html>
