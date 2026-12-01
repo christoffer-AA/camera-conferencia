@@ -4,43 +4,78 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#9A3334">
+<meta name="theme-color" content="#2C2B2B">
 <link rel="icon" href="icone-192.png">
-<title>Expedição Araucária</title>
+<title>Araucária Operações</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;background:#f5f3f2;color:#282829;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
-  header{background:#2C2B2B;color:#fff;padding:18px 20px;font-size:20px;font-weight:700}
-  header small{display:block;font-size:14px;font-weight:400;color:#ccc;margin-top:4px}
-  main{padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;max-width:900px;margin:auto}
-  a.bt{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #dadada;border-radius:16px;padding:22px 20px;text-decoration:none;color:#282829;min-height:110px}
-  a.bt:active{background:#f9ebeb}
-  a.bt b{display:block;font-size:20px}
-  a.bt span{font-size:14px;color:#616162}
-  .ic{font-size:40px;width:56px;text-align:center;flex:none}
-  .principal{background:#9A3334;border-color:#9A3334;color:#fff}
-  .principal span{color:#f3dede}
-  #aviso{display:none;margin:0 18px;background:#fff4d6;border:1px solid #e8c766;border-radius:12px;padding:12px 14px;font-size:15px}
+  body{margin:0;background:#f5f3f2;color:#282829;font:16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  header{background:#282829;color:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  header b{font-size:20px} header small{color:#ccc;font-size:14px}
+  main{max-width:1180px;margin:auto;padding:20px 5%}
+  nav{display:flex;gap:8px;flex-wrap:wrap}
+  nav button{font:inherit;min-height:46px;padding:10px 16px;border-radius:9px;border:1px solid #b9adad;background:#fff;color:#282829;cursor:pointer}
+  nav button.on{background:#9c3234;border-color:#9c3234;color:#fff}
+  h1{font-size:clamp(26px,5vw,40px);margin:22px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  a.card{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid #dadada;border-radius:14px;padding:18px;color:#282829;text-decoration:none;min-height:104px}
+  a.card:active{background:#f9ebeb}
+  a.card .ic{font-size:36px;width:48px;text-align:center;flex:none}
+  a.card b{display:block;font-size:18px} a.card span{color:#616162;font-size:14px}
+  a.card.pend{opacity:.55;border-style:dashed}
+  .tag{display:inline-block;margin-top:6px;border-radius:30px;padding:3px 10px;background:#f4e4e4;color:#742329;font-size:12px}
+  #aviso{display:none;background:#fff4d6;border:1px solid #e8c766;border-radius:12px;padding:12px 14px;margin-top:14px}
 </style>
 </head>
 <body>
-<header>Expedição Araucária<small id="quem"></small></header>
-<p id="aviso"></p>
+<header><b>Araucária Operações</b><small id="quem"></small></header>
 <main>
-  <a class="bt principal" href="../"><div class="ic">📷</div><div><b>Câmera · Bipe a DANFE</b><span>Conferir a NF bipando a DANFE e os produtos</span></div></a>
-  <a class="bt" id="app" href="#"><div class="ic">📋</div><div><b>App de conferência</b><span>Lista de NFs, itens para separar e gestor</span></div></a>
-  <a class="bt" href="https://script.google.com/macros/s/AKfycbzil7HG4irVjlKfcIpSdd9Bn1qZeeNoei6E0sQy8081WGxL11V0HJMguXezywxL4AgA/exec"><div class="ic">🏬</div><div><b>WMS · Pré-separação</b><span>Pedidos do Mercado Livre por data de coleta, conferência e etiqueta</span></div></a>
+  <nav id="nav"></nav>
+  <p id="aviso"></p>
+  <section id="pg"></section>
 </main>
 <script>
-  let base = null;
-  try { base = JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { }
-  const app = document.getElementById('app'), aviso = document.getElementById('aviso');
-  if (base && base.u) { app.href = base.u; if (base.conf) document.getElementById('quem').textContent = 'Conferente: ' + base.conf; }
-  else {
-    aviso.style.display = 'block';
-    aviso.textContent = 'Primeira vez neste aparelho: abra o app de conferência pelo link de sempre e toque em Bipar na lista uma vez. Depois o menu passa a abrir tudo.';
-    app.addEventListener('click', e => { e.preventDefault(); aviso.scrollIntoView(); });
+  // Links dos sistemas. Link vazio = ainda não informado (aparece como "link pendente").
+  const BASE = (() => { try { return JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { return null; } })();
+  const WMS = 'https://script.google.com/macros/s/AKfycbzil7HG4irVjlKfcIpSdd9Bn1qZeeNoei6E0sQy8081WGxL11V0HJMguXezywxL4AgA/exec';
+  const MODULOS = {
+    'Conferência expedição': [
+      { ic: '📷', t: 'Câmera · Bipe a DANFE', d: 'Conferir a NF bipando a DANFE e os produtos', u: '../' },
+      { ic: '📋', t: 'App de conferência', d: 'Lista de NFs, itens para separar e gestor', u: BASE && BASE.u ? BASE.u : '', app: 1 },
+      { ic: '🚚', t: 'Planilha de Envios', d: 'CT-e, transportadora, coletado e fotos', u: 'https://docs.google.com/spreadsheets/d/1pdCttV2eSgUhDfzp-8IMmMCgJoiENag7LO62naJzfmw/edit' }
+    ],
+    'Pré-separação': [{ ic: '🏷️', t: 'WMS · Pré-separação', d: 'Pedidos do Mercado Livre por data de coleta, conferência e etiqueta', u: WMS }],
+    'Recebimento': [{ ic: '📥', t: 'WMS · Recebimento', d: 'Empresa e NF, consulta no Tiny e conferência cega', u: WMS }],
+    'Alocação': [{ ic: '📦', t: 'WMS · Alocação', d: 'Volumes liberados e QR da vaga', u: WMS }],
+    'Mapa 2D / 3D': [{ ic: '🗺️', t: 'WMS · Mapa', d: 'As 332 vagas por fileira, coluna e nível', u: WMS }],
+    'Inventário': [{ ic: '🔢', t: 'WMS · Inventário', d: 'Contagem por vaga, SKU, empresa e lote', u: WMS }],
+    'Devoluções': [
+      { ic: '↩️', t: 'Fluxo de devoluções', d: 'Entrada, quarentena, inspeção e volta ao estoque', u: '' },
+      { ic: '⚠️', t: 'Reclamações ML (Asana)', d: 'Reclamações das contas Araucária e R32M', u: 'https://app.asana.com/1/1210824816591397/project/1220850079200583' }
+    ],
+    'Rastreio': [{ ic: '📍', t: 'Agente de rastreio', d: 'Acompanhamento das entregas', u: '' }],
+    'Gestão': [
+      { ic: '📊', t: 'Agente de Gestão', d: 'Produtos, kits, estoque e compras', u: 'https://docs.google.com/spreadsheets/d/14ndIzPC54lVF9OkAjzvaLt-hHWlg2ytPuc3q7oMPYQM/edit' },
+      { ic: '💲', t: 'Consulta de Precificação', d: 'Preço e margem por SKU', u: 'https://script.google.com/macros/s/AKfycbyIko_SvgayOqG8JlJ7UyDXIIuBz3nM_RMRG7auajV94fr3G-EKXpw_oLiQMxf8lc9p/exec' }
+    ]
+  };
+  let atual = localStorage.getItem('menu_aba') || 'Conferência expedição';
+  if (!MODULOS[atual]) atual = 'Conferência expedição';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function render() {
+    document.getElementById('nav').innerHTML = Object.keys(MODULOS).map(m => '<button class="' + (m === atual ? 'on' : '') + '" data-m="' + esc(m) + '">' + esc(m) + '</button>').join('');
+    document.getElementById('pg').innerHTML = '<h1>' + esc(atual) + '</h1><div class="grid">' + MODULOS[atual].map(c =>
+      '<a class="card' + (c.u ? '' : ' pend') + '" href="' + esc(c.u || '#') + '"' + (c.u ? '' : ' data-pend="' + (c.app ? 'app' : '1') + '"') + '><div class="ic">' + c.ic + '</div><div><b>' + esc(c.t) + '</b><span>' + esc(c.d) + '</span>' + (c.u ? '' : '<br><i class="tag">link pendente</i>') + '</div></a>').join('') + '</div>';
   }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button[data-m]'); if (b) { atual = b.dataset.m; try { localStorage.setItem('menu_aba', atual); } catch (x) { } document.getElementById('aviso').style.display = 'none'; render(); return; }
+    const a = e.target.closest('a[data-pend]'); if (a) {
+      e.preventDefault(); const av = document.getElementById('aviso'); av.style.display = 'block';
+      av.textContent = a.dataset.pend === 'app' ? 'Primeira vez neste aparelho: abra o app de conferência pelo link de sempre e toque em Bipar na lista uma vez. Depois este botão passa a funcionar.' : 'Este sistema ainda não tem link cadastrado no menu.';
+    }
+  });
+  if (BASE && BASE.conf) document.getElementById('quem').textContent = BASE.conf;
+  render();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>
 </body>
