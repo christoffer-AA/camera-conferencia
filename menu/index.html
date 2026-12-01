@@ -8,74 +8,103 @@
 <link rel="icon" href="icone-192.png">
 <title>Araucária Operações</title>
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;background:#f5f3f2;color:#282829;font:16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
-  header{background:#282829;color:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
-  header b{font-size:20px} header small{color:#ccc;font-size:14px}
-  main{max-width:1180px;margin:auto;padding:20px 5%}
-  nav{display:flex;gap:8px;flex-wrap:wrap}
-  nav button{font:inherit;min-height:46px;padding:10px 16px;border-radius:9px;border:1px solid #b9adad;background:#fff;color:#282829;cursor:pointer}
-  nav button.on{background:#9c3234;border-color:#9c3234;color:#fff}
-  h1{font-size:clamp(26px,5vw,40px);margin:22px 0 14px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-  a.card{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid #dadada;border-radius:14px;padding:18px;color:#282829;text-decoration:none;min-height:104px}
-  a.card:active{background:#f9ebeb}
-  a.card .ic{font-size:36px;width:48px;text-align:center;flex:none}
-  a.card b{display:block;font-size:18px} a.card span{color:#616162;font-size:14px}
-  a.card.pend{opacity:.55;border-style:dashed}
-  .tag{display:inline-block;margin-top:6px;border-radius:30px;padding:3px 10px;background:#f4e4e4;color:#742329;font-size:12px}
-  #aviso{display:none;background:#fff4d6;border:1px solid #e8c766;border-radius:12px;padding:12px 14px;margin-top:14px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;background:#f5f3f2;color:#2C2B2B;font:16px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  header{background:#fff;border-bottom:4px solid #9A3334;padding:14px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .marca{display:flex;align-items:center;gap:12px}
+  .selo{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#2C2B2B,#9A3334);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px}
+  .nome{line-height:1.05}.nome b{display:block;color:#606062;font-size:22px;letter-spacing:1px}.nome span{color:#9A3334;font-weight:700;letter-spacing:3px;font-size:13px}
+  .nome i{font-style:normal;margin-left:6px;background:#9A3334;color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;letter-spacing:1px;vertical-align:2px}
+  #quem{color:#606062;font-size:14px;text-align:right}
+  main{max-width:1100px;margin:auto;padding:24px 5% 40px}
+  h1{margin:4px 0 4px;font-size:clamp(24px,4vw,34px)}
+  .sub{margin:0 0 22px;color:#606062}
+  .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px}
+  .app{background:#fff;border:1px solid #e2dcdc;border-radius:20px;padding:22px 14px 18px;text-align:center;cursor:pointer;text-decoration:none;color:#2C2B2B;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:180px;font:inherit}
+  .app:active{transform:scale(.97);background:#f9ebeb}
+  .app .ic{width:84px;height:84px;border-radius:24px;background:linear-gradient(135deg,#2C2B2B,#9A3334);display:flex;align-items:center;justify-content:center}
+  .app .ic svg{width:46px;height:46px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .app b{font-size:18px}
+  .app small{color:#606062;font-size:13px;line-height:1.3}
+  .app.dest{border:2px solid #9A3334}
+  .voltar{font:inherit;border:1px solid #c9bcbc;background:#fff;border-radius:10px;padding:10px 16px;margin-bottom:16px;cursor:pointer}
+  .pend{opacity:.55}
+  #aviso{display:none;background:#fff4d6;border:1px solid #e8c766;border-radius:12px;padding:12px 14px;margin:0 0 18px}
+  footer{text-align:center;color:#9a9a9a;font-size:12px;padding:0 0 20px}
 </style>
 </head>
 <body>
-<header><b>Araucária Operações</b><small id="quem"></small></header>
-<main>
-  <nav id="nav"></nav>
-  <p id="aviso"></p>
-  <section id="pg"></section>
-</main>
+<header>
+  <div class="marca"><div class="selo">A</div><div class="nome"><b>ARAUCÁRIA</b><span>ATACADISTA</span><i>MÁQUINAS</i></div></div>
+  <div id="quem"></div>
+</header>
+<main id="tela"></main>
+<footer>Araucária Operações · Expedição e estoque</footer>
 <script>
-  // Links dos sistemas. Link vazio = ainda não informado (aparece como "link pendente").
   const BASE = (() => { try { return JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { return null; } })();
   const WMS = 'https://script.google.com/macros/s/AKfycbzil7HG4irVjlKfcIpSdd9Bn1qZeeNoei6E0sQy8081WGxL11V0HJMguXezywxL4AgA/exec';
-  const MODULOS = {
-    'Conferência expedição': [
-      { ic: '📷', t: 'Câmera · Bipe a DANFE', d: 'Conferir a NF bipando a DANFE e os produtos', u: '../' },
-      { ic: '📋', t: 'App de conferência', d: 'Lista de NFs, itens para separar e gestor', u: BASE && BASE.u ? BASE.u : '', app: 1 },
-      { ic: '🚚', t: 'Planilha de Envios', d: 'CT-e, transportadora, coletado e fotos', u: 'https://docs.google.com/spreadsheets/d/1pdCttV2eSgUhDfzp-8IMmMCgJoiENag7LO62naJzfmw/edit' }
-    ],
-    'Pré-separação': [{ ic: '🏷️', t: 'WMS · Pré-separação', d: 'Pedidos do Mercado Livre por data de coleta, conferência e etiqueta', u: WMS }],
-    'Recebimento': [{ ic: '📥', t: 'WMS · Recebimento', d: 'Empresa e NF, consulta no Tiny e conferência cega', u: WMS }],
-    'Alocação': [{ ic: '📦', t: 'WMS · Alocação', d: 'Volumes liberados e QR da vaga', u: WMS }],
-    'Mapa 2D / 3D': [{ ic: '🗺️', t: 'WMS · Mapa', d: 'As 332 vagas por fileira, coluna e nível', u: WMS }],
-    'Inventário': [{ ic: '🔢', t: 'WMS · Inventário', d: 'Contagem por vaga, SKU, empresa e lote', u: WMS }],
-    'Devoluções': [
-      { ic: '↩️', t: 'Fluxo de devoluções', d: 'Entrada, quarentena, inspeção e volta ao estoque', u: '' },
-      { ic: '⚠️', t: 'Reclamações ML (Asana)', d: 'Reclamações das contas Araucária e R32M', u: 'https://app.asana.com/1/1210824816591397/project/1220850079200583' }
-    ],
-    'Rastreio': [{ ic: '📍', t: 'Agente de rastreio', d: 'Acompanhamento das entregas', u: '' }],
-    'Gestão': [
-      { ic: '📊', t: 'Agente de Gestão', d: 'Produtos, kits, estoque e compras', u: 'https://docs.google.com/spreadsheets/d/14ndIzPC54lVF9OkAjzvaLt-hHWlg2ytPuc3q7oMPYQM/edit' },
-      { ic: '💲', t: 'Consulta de Precificação', d: 'Preço e margem por SKU', u: 'https://script.google.com/macros/s/AKfycbyIko_SvgayOqG8JlJ7UyDXIIuBz3nM_RMRG7auajV94fr3G-EKXpw_oLiQMxf8lc9p/exec' }
-    ]
+  const I = {
+    pre: '<path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 16l2 2 4-4"/>',
+    rec: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+    alo: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+    mapa: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+    inv: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    dev: '<path d="M9 14l-5-5 5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',
+    conf: '<path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/>',
+    cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    lista: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8l1.5 1.5L13 7M9 14h6M9 17h4"/>',
+    plan: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+    rec2: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.5 17.5A2 2 0 004.2 20.5h15.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>'
   };
-  let atual = localStorage.getItem('menu_aba') || 'Conferência expedição';
-  if (!MODULOS[atual]) atual = 'Conferência expedição';
+  const wms = m => WMS + '?modulo=' + m;
+  const HOME = [
+    { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', u: wms('pre-separacao') },
+    { id: 'rec', t: 'Recebimento', d: 'NF do fornecedor e conferência cega', u: wms('recebimento') },
+    { id: 'alo', t: 'Alocação', d: 'Guardar volume na vaga pelo QR', u: wms('alocacao') },
+    { id: 'mapa', t: 'Mapa 2D / 3D', d: 'As 332 vagas do galpão', u: wms('mapa') },
+    { id: 'inv', t: 'Inventário', d: 'Contagem por vaga e SKU', u: wms('inventario') },
+    { id: 'dev', t: 'Devoluções', d: 'Entrada, quarentena e reclamações', sub: 'dev' },
+    { id: 'conf', t: 'Conferência expedição', d: 'Bipar DANFE, fotos e coleta', sub: 'conf', dest: 1 }
+  ];
+  const SUB = {
+    conf: { t: 'Conferência expedição', d: 'Escolha como vai conferir', itens: [
+      { id: 'cam', t: 'Câmera · Bipe a DANFE', d: 'Conferir bipando a DANFE e os produtos', u: '../', dest: 1 },
+      { id: 'lista', t: 'App de conferência', d: 'Lista de NFs, itens para separar e gestor', u: BASE && BASE.u ? BASE.u : '', app: 1 },
+      { id: 'plan', t: 'Planilha de Envios', d: 'CT-e, transportadora e coletado', u: 'https://docs.google.com/spreadsheets/d/1pdCttV2eSgUhDfzp-8IMmMCgJoiENag7LO62naJzfmw/edit' }
+    ] },
+    dev: { t: 'Devoluções', d: 'Escolha o que vai fazer', itens: [
+      { id: 'dev', t: 'Fluxo de devoluções', d: 'Entrada, quarentena e volta ao estoque', u: '' },
+      { id: 'rec2', t: 'Reclamações ML', d: 'Acompanhamento no Asana', u: 'https://app.asana.com/1/1210824816591397/project/1220850079200583' }
+    ] }
+  };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  function render() {
-    document.getElementById('nav').innerHTML = Object.keys(MODULOS).map(m => '<button class="' + (m === atual ? 'on' : '') + '" data-m="' + esc(m) + '">' + esc(m) + '</button>').join('');
-    document.getElementById('pg').innerHTML = '<h1>' + esc(atual) + '</h1><div class="grid">' + MODULOS[atual].map(c =>
-      '<a class="card' + (c.u ? '' : ' pend') + '" href="' + esc(c.u || '#') + '"' + (c.u ? '' : ' data-pend="' + (c.app ? 'app' : '1') + '"') + '><div class="ic">' + c.ic + '</div><div><b>' + esc(c.t) + '</b><span>' + esc(c.d) + '</span>' + (c.u ? '' : '<br><i class="tag">link pendente</i>') + '</div></a>').join('') + '</div>';
+  const icone = id => '<div class="ic"><svg viewBox="0 0 24 24">' + I[id] + '</svg></div>';
+  function bloco(a) {
+    const pend = !a.sub && !a.u;
+    const cls = 'app' + (a.dest ? ' dest' : '') + (pend ? ' pend' : '');
+    const conteudo = icone(a.id) + '<b>' + esc(a.t) + '</b><small>' + esc(a.d) + (pend ? '<br>(link pendente)' : '') + '</small>';
+    if (a.sub) return '<button class="' + cls + '" data-sub="' + a.sub + '">' + conteudo + '</button>';
+    if (pend) return '<button class="' + cls + '" data-pend="' + (a.app ? 'app' : '1') + '">' + conteudo + '</button>';
+    return '<a class="' + cls + '" href="' + esc(a.u) + '">' + conteudo + '</a>';
+  }
+  function home() {
+    history.replaceState({ s: '' }, '');
+    document.getElementById('tela').innerHTML = '<h1>Olá' + (BASE && BASE.conf ? ', ' + esc(BASE.conf.split(' ')[0]) : '') + '!</h1><p class="sub">Escolha o aplicativo</p><p id="aviso"></p><div class="apps">' + HOME.map(bloco).join('') + '</div>';
+  }
+  function sub(k, push) {
+    const s = SUB[k]; if (push) history.pushState({ s: k }, '');
+    document.getElementById('tela').innerHTML = '<button class="voltar" data-home="1">‹ Voltar</button><h1>' + esc(s.t) + '</h1><p class="sub">' + esc(s.d) + '</p><p id="aviso"></p><div class="apps">' + s.itens.map(bloco).join('') + '</div>';
   }
   document.addEventListener('click', e => {
-    const b = e.target.closest('button[data-m]'); if (b) { atual = b.dataset.m; try { localStorage.setItem('menu_aba', atual); } catch (x) { } document.getElementById('aviso').style.display = 'none'; render(); return; }
-    const a = e.target.closest('a[data-pend]'); if (a) {
-      e.preventDefault(); const av = document.getElementById('aviso'); av.style.display = 'block';
-      av.textContent = a.dataset.pend === 'app' ? 'Primeira vez neste aparelho: abra o app de conferência pelo link de sempre e toque em Bipar na lista uma vez. Depois este botão passa a funcionar.' : 'Este sistema ainda não tem link cadastrado no menu.';
-    }
+    const el = e.target.closest('[data-sub],[data-home],[data-pend]'); if (!el) return;
+    if (el.dataset.sub) return sub(el.dataset.sub, true);
+    if (el.dataset.home) return history.back();
+    const av = document.getElementById('aviso'); av.style.display = 'block';
+    av.textContent = el.dataset.pend === 'app' ? 'Primeira vez neste aparelho: abra o app de conferência pelo link de sempre e toque em Bipar na lista uma vez. Depois este botão passa a funcionar.' : 'Este aplicativo ainda não tem link cadastrado.';
   });
+  window.addEventListener('popstate', e => { const k = e.state && e.state.s; k ? sub(k) : home(); });
   if (BASE && BASE.conf) document.getElementById('quem').textContent = BASE.conf;
-  render();
+  home();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>
 </body>
