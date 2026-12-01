@@ -55,7 +55,7 @@
   try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get('painel')) { localStorage.setItem('painel_url', h.get('painel')); history.replaceState(null, '', location.pathname); } } catch (e) { }
   const PAINEL = (() => { try { return localStorage.getItem('painel_url') || ''; } catch (e) { return ''; } })();
   const BASE = (() => { try { return JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { return null; } })();
-  const WMS = 'https://script.google.com/macros/s/AKfycbzil7HG4irVjlKfcIpSdd9Bn1qZeeNoei6E0sQy8081WGxL11V0HJMguXezywxL4AgA/exec';
+  const PRE = 'https://script.google.com/a/macros/araucariaatacadista.com.br/s/AKfycbzxbs9Fdl_rMMt-VJLw0RLLUN2fhugz06ihgy4UmWovkRHWSYzs4SLl9zIdJSomq4syZg/exec';
   const EST = 'https://script.google.com/a/macros/araucariaatacadista.com.br/s/AKfycbw6xROT1p9QFORfLjTqvwJcnATH0PBvRv1bqktFUnOhmThZr5wmaZ2t6a3_pUZhjnkcJw/exec';   // WMS estoque (homologação, conta christoffer@, login pela conta do tablet)
   const I = {
     pre: '<path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 16l2 2 4-4"/>',
@@ -71,7 +71,7 @@
     rec2: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.5 17.5A2 2 0 004.2 20.5h15.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>'
   };
   const HOME = [
-    { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', u: WMS + '?modulo=pre-separacao', fora: 1 },
+    { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', u: PRE },
     { id: 'rec', t: 'Recebimento', d: 'NF do fornecedor e conferência cega', u: EST + '?modulo=recebimento' },
     { id: 'alo', t: 'Alocação', d: 'Guardar volume na vaga pelo QR', u: EST + '?modulo=alocacao' },
     { id: 'mapa', t: 'Mapa 2D / 3D', d: 'As 332 vagas do galpão', u: EST + '?modulo=mapa' },
