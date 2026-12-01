@@ -48,6 +48,7 @@
   const PAINEL = (() => { try { return localStorage.getItem('painel_url') || ''; } catch (e) { return ''; } })();
   const BASE = (() => { try { return JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { return null; } })();
   const WMS = 'https://script.google.com/macros/s/AKfycbzil7HG4irVjlKfcIpSdd9Bn1qZeeNoei6E0sQy8081WGxL11V0HJMguXezywxL4AgA/exec';
+  const EST = 'https://script.google.com/macros/s/AKfycbyz4xvxkemYZM7Wtm3q6uKW7Rg4uT_nSYG6dxM_U_k9ctpEB_I5J9GQqBfuo1FErPZ64A/exec';   // WMS estoque (homologação)
   const I = {
     pre: '<path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 16l2 2 4-4"/>',
     rec: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
@@ -63,10 +64,10 @@
   };
   const HOME = [
     { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', u: WMS + '?modulo=pre-separacao' },
-    { id: 'rec', t: 'Recebimento', d: 'NF do fornecedor e conferência cega', u: WMS + '?modulo=recebimento' },
-    { id: 'alo', t: 'Alocação', d: 'Guardar volume na vaga pelo QR', u: WMS + '?modulo=alocacao' },
-    { id: 'mapa', t: 'Mapa 2D / 3D', d: 'As 332 vagas do galpão', u: WMS + '?modulo=mapa' },
-    { id: 'inv', t: 'Inventário', d: 'Contagem por vaga e SKU', u: WMS + '?modulo=inventario' },
+    { id: 'rec', t: 'Recebimento', d: 'NF do fornecedor e conferência cega', u: EST + '?modulo=recebimento' },
+    { id: 'alo', t: 'Alocação', d: 'Guardar volume na vaga pelo QR', u: EST + '?modulo=alocacao' },
+    { id: 'mapa', t: 'Mapa 2D / 3D', d: 'As 332 vagas do galpão', u: EST + '?modulo=mapa' },
+    { id: 'inv', t: 'Inventário', d: 'Contagem por vaga e SKU', u: EST + '?modulo=inventario' },
     { id: 'dev', t: 'Devoluções', d: 'Entrada, quarentena e reclamações', sub: 'dev' },
     { id: 'conf', t: 'Conferência expedição', d: 'Bipar DANFE, fotos e coleta', sub: 'conf', dest: 1 }
   ];
@@ -77,7 +78,7 @@
       { id: 'plan', t: 'Painel de Envios', d: 'Transportadoras, prazos, coletas e fotos', u: PAINEL, painel: 1 }
     ] },
     dev: { t: 'Devoluções', d: 'Escolha o que vai fazer', itens: [
-      { id: 'dev', t: 'Fluxo de devoluções', d: 'Entrada, quarentena, buffer e volta ao estoque', u: WMS + '?modulo=devolucoes' },
+      { id: 'dev', t: 'Fluxo de devoluções', d: 'Entrada, quarentena, buffer e volta ao estoque', u: EST + '?modulo=devolucoes' },
       { id: 'rec2', t: 'Reclamações ML', d: 'Acompanhamento no Asana', u: 'https://app.asana.com/1/1210824816591397/project/1220850079200583' }
     ] }
   };
