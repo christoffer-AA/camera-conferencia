@@ -70,7 +70,7 @@
   const BASE = { u: B.u, p: B.p, conf: B.conf || '' };
 
   // ---------- estado ----------
-  let modo = 'danfe', N = null, alvos = [], alvo = null, feitos = {}, cont = {}, vol = 1, mapaG = {};
+  let impresso = false, imprimindo = false, modo = 'danfe', N = null, alvos = [], alvo = null, feitos = {}, cont = {}, vol = 1, mapaG = {};
   let fila = [], ativos = 0, total = 0, ok = 0, falhas = 0, concluindo = false;
 
   function msg(t, ms, bom) { const m = $('msg'); m.textContent = t; m.className = bom ? 'bom' : ''; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', ms || 2500); }
@@ -101,22 +101,23 @@
   // ---------- NF ----------
   const chave = a => a.tipo + '|' + a.item;
   function montar(d) {
-    N = d; modo = 'nf'; feitos = {}; cont = Object.assign({}, d.cont || {}); vol = Number(d.vol) || Number(d.volEsp) || 1; mapaG = {};
+    N = d; modo = 'nf'; feitos = {}; impresso = !!d.impresso; cont = Object.assign({}, d.cont || {}); vol = Number(d.vol) || Number(d.volEsp) || 1; mapaG = {};
     (d.feitos || []).forEach(k => { feitos[k] = 1; });
     alvos = (d.itens || []).map((it, k) => ({ tipo: 'ITEM', item: it.k, sku: it.sku, ix: k + 1, qtd: Number(it.qtd) || 1, g: it.g || '', prod: it.prod, chip: 'Item ' + (k + 1) }));
     alvos.forEach(a => String(a.g || '').split(/[\s,;]+/).forEach(g => { const n = norm(g); if (n.length >= 7) mapaG[n] = a; }));
     alvos.push({ tipo: 'VOLUME', item: 'VOLUMES', sku: '', ix: 0, chip: 'Volumes' });
     alvo = proximo(); fecharTela(); desenhar();
   }
-  function proximo() { return alvos.find(a => a.tipo === 'ITEM' && (!feitos[chave(a)] || (cont[a.item] || 0) < a.qtd)) || alvos[alvos.length - 1]; }
-  function itemOk(a) { return feitos[chave(a)] && (cont[a.item] || 0) === a.qtd; }
+  function proximo() { return alvos.find(a => a.tipo === 'ITEM' && (cont[a.item] || 0) < a.qtd) || alvos[alvos.length - 1]; }
+  function itemOk(a) { return (cont[a.item] || 0) === a.qtd; }
+  function itensOk() { return alvos.every(a => a.tipo !== 'ITEM' || itemOk(a)); }
   function pronta() { return N && alvos.every(a => a.tipo === 'VOLUME' ? (feitos['VOLUME|VOLUMES'] && vol > 0) : itemOk(a)); }
   function nfTxt() { return N ? String(N.nf).replace(/^R32M-/, '') : ''; }
 
   function desenhar() {
     $('digitar').style.display = modo === 'danfe' ? 'flex' : 'none';
     $('mira').style.display = modo === 'danfe' ? 'block' : 'none';
-    $('disparo').style.visibility = modo === 'danfe' ? 'hidden' : 'visible';
+    $('disparo').style.visibility = (modo === 'nf' && alvo && alvo.tipo === 'VOLUME' && itensOk()) ? 'visible' : 'hidden';
     if (modo === 'danfe') {
       $('topo').innerHTML = '📄 Bipe o código de barras da DANFE<small>' + (B.ultima ? 'NF ' + esc(B.ultima) + ' concluída ✓ · ' : '') + 'A NF abre sozinha para conferir</small>';
       $('ean').textContent = '🔎 Aponte para o código de barras grande da DANFE (a chave de acesso)';
@@ -125,9 +126,10 @@
       return;
     }
     const a = alvo;
-    $('topo').innerHTML = 'NF ' + esc(nfTxt()) + ' · ' + (a.tipo === 'VOLUME' ? 'Volumes fechados com etiqueta' : esc('Item ' + a.ix + '/' + (alvos.length - 1) + ' · ' + a.prod)) + '<small>' + esc(N.cli || '') + '</small>';
-    $('ean').textContent = Object.keys(mapaG).length ? '🔎 Bipe o EAN de cada unidade: conta e fotografa sozinho' : 'Sem EAN cadastrado: use o botão para fotografar e conte no + / −';
-    if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>';
+    const passo = !itensOk() ? 1 : !impresso ? 2 : 3;
+    $('topo').innerHTML = 'NF ' + esc(nfTxt()) + ' · ' + (a.tipo === 'VOLUME' ? (passo === 1 ? 'Volumes (bipe os itens primeiro)' : passo === 2 ? '2 · Imprima a etiqueta de volumes e a NF' : '3 · Foto de todos os volumes com a etiqueta de envio visível') : esc('1 · Item ' + a.ix + '/' + (alvos.length - 1) + ' · ' + a.prod)) + '<small>' + esc(N.cli || '') + (N.transp ? ' · ' + esc(N.transp) : '') + '</small>';
+    $('ean').textContent = a.tipo === 'VOLUME' ? (passo === 1 ? '⚠ Faltam itens: toque no item e bipe o EAN' : passo === 2 ? '🖨 Confira os volumes e toque em Imprimir' : '📷 Junte os volumes com a etiqueta de envio visível e tire a foto') : (a.g ? '🔎 Bipe o EAN de cada unidade' : 'Item sem EAN: conte no + / −');
+    if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>' + (passo >= 2 ? '<button data-imp="1" style="width:auto;padding:0 12px;font-size:15px;background:' + (impresso ? '#444' : '#9A3334') + '">' + (imprimindo ? '…' : impresso ? '🖨 Reimprimir' : '🖨 Imprimir') + '</button>' : '');
     else { const c = cont[a.item] || 0; $('conta').innerHTML = '<span>Contado</span><button data-c="-1">−</button><b style="color:' + (c === a.qtd ? '#66bb6a' : c > a.qtd ? '#ef5350' : '#fff') + '">' + c + ' / ' + a.qtd + '</b><button data-c="1">+</button>' + (a.g ? '' : '<span style="color:#aaa">sem EAN</span>'); }
     $('chips').innerHTML = alvos.map((x, k) => { const fe = x.tipo === 'VOLUME' ? feitos['VOLUME|VOLUMES'] : itemOk(x); return '<button data-k="' + k + '" class="' + (x === a ? 'on ' : '') + (fe ? 'okc' : '') + '">' + (fe ? '✓ ' : '') + esc(x.chip) + (x.tipo === 'ITEM' ? ' ' + (cont[x.item] || 0) + '/' + x.qtd : '') + '</button>'; }).join('');
     $('concluir').style.display = pronta() ? 'block' : 'none';
@@ -136,10 +138,24 @@
   $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; alvo = alvos[+b.dataset.k]; desenhar(); });
   $('conta').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !N) return;
+    if (b.dataset.imp) return imprimir();
     if (b.dataset.v) vol = Math.max(0, vol + Number(b.dataset.v));
     if (b.dataset.c) cont[alvo.item] = Math.max(0, (cont[alvo.item] || 0) + Number(b.dataset.c));
+    if (b.dataset.c && alvo.tipo === 'ITEM' && itemOk(alvo)) { bip('ok'); alvo = proximo(); }
     sincCont(); desenhar();
   });
+  async function imprimir() {
+    if (!N || imprimindo || !itensOk()) return;
+    if (!vol) return msg('Informe quantos volumes', 2500);
+    if (impresso && !confirm('Imprimir de novo a etiqueta e a NF ' + nfTxt() + '?')) return;
+    imprimindo = true; desenhar();
+    try {
+      const d = await jsonp({ acao: 'imprimir', nf: N.nf, vol: vol, conf: BASE.conf, re: impresso ? 1 : 0 });
+      if (d.erro) { bip('erro'); msg(d.erro, 5000); }
+      else { impresso = true; bip('ok'); msg(d.msg || 'Enviado para impressão ✓', 3500, true); sincCont(); }
+    } catch (e) { bip('erro'); msg('Não consegui mandar imprimir (' + e.message + ').', 4000); }
+    imprimindo = false; desenhar();
+  }
   let tCont = null;
   function sincCont() { clearTimeout(tCont); const nf = N.nf, c = Object.assign({}, cont), v = vol; tCont = setTimeout(() => post({ acao: 'contagem', nf: nf, cont: c, vol: v }).catch(() => { }), 1200); }
 
@@ -167,10 +183,9 @@
   }
   $('disparo').addEventListener('click', () => {
     if (modo !== 'nf') return;
-    const a = alvo; capturar(a, false); bip('ok');
-    if (a.tipo === 'ITEM' && !a.g && !(cont[a.item] > 0)) { cont[a.item] = a.qtd; sincCont(); }   // sem EAN: conta a quantidade da nota (ajuste no + / − se precisar)
-    if (a.tipo === 'ITEM' && itemOk(a)) alvo = proximo();
-    desenhar();
+    const a = alvo; if (a.tipo !== 'VOLUME' || !itensOk()) return;
+    if (!impresso && !confirm('A etiqueta ainda não foi impressa pelo app. Tirar a foto mesmo assim?')) return;
+    capturar(a, false); bip('ok'); desenhar();
   });
 
   // ---------- envio em segundo plano ----------
@@ -249,7 +264,7 @@
       jsonp({ acao: 'nf', q: q, conf: BASE.conf }).then(d => {
         if (!N || N.nf !== nf) return;
         if (d.erro) { bip('erro'); N = null; modo = 'danfe'; alvos = []; desenhar(); msg(d.erro, 4500); delete PRE[nf]; return; }
-        N.dl = d.dl;
+        N.dl = d.dl; if (d.impresso) impresso = true;
         (d.feitos || []).forEach(k => { feitos[k] = 1; });
         Object.keys(d.cont || {}).forEach(k => { cont[k] = Math.max(cont[k] || 0, d.cont[k]); });
         (d.itens || []).forEach(it => { const a = alvos.find(x => x.item === it.k); if (a && it.g && !a.g) { a.g = it.g; String(it.g).split(/[\s,;]+/).forEach(g => { const n = norm(g); if (n.length >= 7) mapaG[n] = a; }); } });
@@ -279,12 +294,12 @@
     const n = norm(c); if (n.length < 7) return;
     const a = mapaG[n];
     if (!a) { if (Object.keys(mapaG).length && c.length >= 8 && c.length <= 14) { bip('erro'); msg('⚠ EAN ' + c + ' NÃO é de nenhum item desta NF!', 4000); } return; }
-    if (!feitos[chave(a)]) capturar(a, true);
     cont[a.item] = (cont[a.item] || 0) + 1; sincCont();
     const q = cont[a.item];
     if (q > a.qtd) { bip('erro'); msg('⚠ Item ' + a.ix + ': contado ' + q + ' de ' + a.qtd + ' — passou da nota!', 3500); }
     else { bip('ok'); msg('Item ' + a.ix + ': ' + q + ' de ' + a.qtd + (q === a.qtd ? ' ✓' : ''), 1500, true); }
     alvo = itemOk(a) ? proximo() : a;
+    if (itensOk() && alvo.tipo === 'VOLUME') { bip('fim'); msg('✓ Todos os itens conferidos! Agora imprima a etiqueta e a NF.', 3500, true); }
     desenhar();
   }
   async function leitor() {
