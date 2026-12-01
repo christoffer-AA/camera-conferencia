@@ -71,7 +71,7 @@
     rec2: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.5 17.5A2 2 0 004.2 20.5h15.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>'
   };
   const HOME = [
-    { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', u: WMS + '?modulo=pre-separacao' },
+    { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', u: WMS + '?modulo=pre-separacao', fora: 1 },
     { id: 'rec', t: 'Recebimento', d: 'NF do fornecedor e conferência cega', u: EST + '?modulo=recebimento' },
     { id: 'alo', t: 'Alocação', d: 'Guardar volume na vaga pelo QR', u: EST + '?modulo=alocacao' },
     { id: 'mapa', t: 'Mapa 2D / 3D', d: 'As 332 vagas do galpão', u: EST + '?modulo=mapa' },
@@ -83,11 +83,11 @@
     conf: { t: 'Conferência expedição', d: 'Escolha como vai conferir', itens: [
       { id: 'cam', t: 'Câmera · Bipe a DANFE', d: 'Conferir bipando a DANFE e os produtos', u: '../', dest: 1 },
       { id: 'lista', t: 'App de conferência', d: 'Lista de NFs, itens para separar e gestor', u: BASE && BASE.u ? BASE.u : '', app: 1 },
-      { id: 'plan', t: 'Painel de Envios', d: 'Transportadoras, prazos, coletas e fotos', u: PAINEL, painel: 1 }
+      { id: 'plan', t: 'Painel de Envios', d: 'Transportadoras, prazos, coletas e fotos', u: PAINEL, painel: 1, fora: 1 }
     ] },
     dev: { t: 'Devoluções', d: 'Escolha o que vai fazer', itens: [
       { id: 'dev', t: 'Fluxo de devoluções', d: 'Entrada, quarentena, buffer e volta ao estoque', u: EST + '?modulo=devolucoes' },
-      { id: 'rec2', t: 'Reclamações ML', d: 'Acompanhamento no Asana', u: 'https://app.asana.com/1/1210824816591397/project/1220850079200583' }
+      { id: 'rec2', t: 'Reclamações ML', d: 'Acompanhamento no Asana', u: 'https://app.asana.com/1/1210824816591397/project/1220850079200583', fora: 1 }
     ] }
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -98,7 +98,7 @@
     const conteudo = icone(a.id) + '<b>' + esc(a.t) + '</b><small>' + esc(a.d) + (pend ? (a.inst ? '<br>(em instalação)' : '<br>(link pendente)') : '') + '</small>';
     if (a.sub) return '<button class="' + cls + '" data-sub="' + a.sub + '">' + conteudo + '</button>';
     if (pend) return '<button class="' + cls + '" data-pend="' + (a.app ? 'app' : a.painel ? 'painel' : a.inst ? 'inst' : '1') + '">' + conteudo + '</button>';
-    return '<a class="' + cls + '" href="' + esc(a.u) + '" data-abrir="1" data-t="' + esc(a.t) + '">' + conteudo + '</a>';
+    return '<a class="' + cls + '" href="' + esc(a.u) + '"' + (a.fora ? ' target="_blank" rel="noopener"' : ' data-abrir="1"') + ' data-t="' + esc(a.t) + '">' + conteudo + '</a>';
   }
   function home() {
     history.replaceState({ s: '' }, '');
