@@ -124,7 +124,7 @@
     $('visor').style.display = modo === 'danfe' ? 'none' : 'block';
     $('lista').style.display = modo === 'danfe' ? 'block' : 'none';
     $('base').style.display = modo === 'danfe' ? 'none' : 'flex';
-    $('disparo').style.visibility = (modo === 'nf' && alvo && ((alvo.tipo === 'VOLUME' && itensOk()) || (alvo.tipo === 'ITEM' && !alvo.g))) ? 'visible' : 'hidden';
+    $('disparo').style.visibility = (modo === 'nf' && alvo && ((alvo.tipo === 'VOLUME' && itensOk()) || alvo.tipo === 'ITEM')) ? 'visible' : 'hidden';
     if (modo === 'danfe') {
       $('topo').innerHTML = '📦 Escolha o pedido para separar<small>' + (B.ultima ? 'NF ' + esc(B.ultima) + ' concluída ✓ · ' : '') + esc(BASE.conf) + '</small>';
       $('ean').textContent = (fila.length ? '📤 ' + fila.length + ' foto(s) subindo · ' : '') + (fins.length ? fins.length + ' concluindo · ' : '') + 'Toque no pedido para começar';
@@ -136,7 +136,7 @@
     const a = alvo;
     const passo = !itensOk() ? 1 : !impresso ? 2 : 3;
     $('topo').innerHTML = 'NF ' + esc(nfTxt()) + ' · ' + (a.tipo === 'VOLUME' ? (passo === 1 ? 'Volumes (bipe os itens primeiro)' : passo === 2 ? '2 · Imprima a etiqueta de volumes e a NF' : '3 · Foto de todos os volumes com a etiqueta colada (conclui a NF)') : esc('1 · Item ' + a.ix + '/' + (alvos.length - 1) + ' · ' + a.prod)) + '<small>' + esc(N.cli || '') + (N.transp ? ' · ' + esc(N.transp) : '') + '</small>';
-    $('ean').textContent = a.tipo === 'VOLUME' ? (passo === 1 ? '⚠ Faltam itens: toque no item e bipe o EAN' : passo === 2 ? '🖨 Confira os volumes e toque em Imprimir' : '📷 Junte os volumes com a etiqueta de envio visível e tire a foto') : (a.g ? '🔎 Bipe o EAN de cada unidade' : '📷 Item sem EAN: tire a foto do produto (conta a quantidade da nota; ajuste no + / −)');
+    $('ean').textContent = a.tipo === 'VOLUME' ? (passo === 1 ? '⚠ Faltam itens: toque no item e bipe o EAN' : passo === 2 ? '🖨 Confira os volumes e toque em Imprimir' : '📷 Junte os volumes com a etiqueta de envio visível e tire a foto') : (a.g ? '🔎 Bipe o EAN de cada unidade · EAN rasurado ou não lê? Tire a foto do produto' : '📷 Item sem EAN: tire a foto do produto (conta a quantidade da nota; ajuste no + / −)');
     if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>' + (passo >= 2 ? '<button data-imp="1" style="width:auto;padding:0 12px;font-size:15px;background:' + (impresso ? '#444' : '#9A3334') + '">' + (imprimindo ? '…' : impresso ? '🖨 Reimprimir…' : '🖨 Imprimir') + '</button>' : '');
     else { const c = cont[a.item] || 0; $('conta').innerHTML = '<span>Contado</span><button data-c="-1">−</button><b style="color:' + (c === a.qtd ? '#66bb6a' : c > a.qtd ? '#ef5350' : '#fff') + '">' + c + ' / ' + a.qtd + '</b><button data-c="1">+</button>' + (a.g ? '' : '<span style="color:#aaa">sem EAN</span>'); }
     $('chips').innerHTML = alvos.map((x, k) => { const fe = x.tipo === 'VOLUME' ? feitos['VOLUME|VOLUMES'] : itemOk(x); return '<button data-k="' + k + '" class="' + (x === a ? 'on ' : '') + (fe ? 'okc' : '') + '">' + (fe ? '✓ ' : '') + esc(x.chip) + (x.tipo === 'ITEM' ? ' ' + (cont[x.item] || 0) + '/' + x.qtd : '') + '</button>'; }).join('');
@@ -231,9 +231,9 @@
   $('disparo').addEventListener('click', () => {
     if (modo !== 'nf') return;
     const a = alvo;
-    if (a.tipo === 'ITEM' && !a.g) {   // item sem EAN: a foto comprova e conta a quantidade da nota
+    if (a.tipo === 'ITEM') {   // item sem EAN ou EAN que não lê (rasurado): a foto comprova e conta a quantidade da nota
       capturar(a, false); bip('ok');
-      if (!(cont[a.item] > 0)) { cont[a.item] = a.qtd; sincCont(); }
+      if ((cont[a.item] || 0) < a.qtd) { cont[a.item] = a.qtd; sincCont(); }
       if (itemOk(a)) alvo = proximo();
       if (itensOk() && alvo.tipo === 'VOLUME') msg('✓ Todos os itens conferidos! Agora imprima a etiqueta e a NF.', 3500, true);
       return desenhar();
