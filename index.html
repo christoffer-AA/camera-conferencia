@@ -115,7 +115,7 @@
   function proximo() { return alvos.find(a => a.tipo === 'ITEM' && (cont[a.item] || 0) < a.qtd) || alvos[alvos.length - 1]; }
   function itemOk(a) { return (cont[a.item] || 0) === a.qtd && (a.g || feitos[chave(a)]); }
   function itensOk() { return alvos.every(a => a.tipo !== 'ITEM' || itemOk(a)); }
-  function pronta() { return N && alvos.every(a => a.tipo === 'VOLUME' ? (feitos['VOLUME|VOLUMES'] && vol > 0) : itemOk(a)); }
+  function pronta() { return N && impresso && alvos.every(a => a.tipo === 'VOLUME' ? (feitos['VOLUME|VOLUMES'] && vol > 0) : itemOk(a)); }
   function nfTxt() { return N ? String(N.nf).replace(/^R32M-/, '') : ''; }
 
   function desenhar() {
@@ -135,7 +135,7 @@
     }
     const a = alvo;
     const passo = !itensOk() ? 1 : !impresso ? 2 : 3;
-    $('topo').innerHTML = 'NF ' + esc(nfTxt()) + ' · ' + (a.tipo === 'VOLUME' ? (passo === 1 ? 'Volumes (bipe os itens primeiro)' : passo === 2 ? '2 · Imprima a etiqueta de volumes e a NF' : '3 · Foto de todos os volumes com a etiqueta de envio visível') : esc('1 · Item ' + a.ix + '/' + (alvos.length - 1) + ' · ' + a.prod)) + '<small>' + esc(N.cli || '') + (N.transp ? ' · ' + esc(N.transp) : '') + '</small>';
+    $('topo').innerHTML = 'NF ' + esc(nfTxt()) + ' · ' + (a.tipo === 'VOLUME' ? (passo === 1 ? 'Volumes (bipe os itens primeiro)' : passo === 2 ? '2 · Imprima a etiqueta de volumes e a NF' : '3 · Foto de todos os volumes com a etiqueta colada (conclui a NF)') : esc('1 · Item ' + a.ix + '/' + (alvos.length - 1) + ' · ' + a.prod)) + '<small>' + esc(N.cli || '') + (N.transp ? ' · ' + esc(N.transp) : '') + '</small>';
     $('ean').textContent = a.tipo === 'VOLUME' ? (passo === 1 ? '⚠ Faltam itens: toque no item e bipe o EAN' : passo === 2 ? '🖨 Confira os volumes e toque em Imprimir' : '📷 Junte os volumes com a etiqueta de envio visível e tire a foto') : (a.g ? '🔎 Bipe o EAN de cada unidade' : '📷 Item sem EAN: tire a foto do produto (conta a quantidade da nota; ajuste no + / −)');
     if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>' + (passo >= 2 ? '<button data-imp="1" style="width:auto;padding:0 12px;font-size:15px;background:' + (impresso ? '#444' : '#9A3334') + '">' + (imprimindo ? '…' : impresso ? '🖨 Reimprimir…' : '🖨 Imprimir') + '</button>' : '');
     else { const c = cont[a.item] || 0; $('conta').innerHTML = '<span>Contado</span><button data-c="-1">−</button><b style="color:' + (c === a.qtd ? '#66bb6a' : c > a.qtd ? '#ef5350' : '#fff') + '">' + c + ' / ' + a.qtd + '</b><button data-c="1">+</button>' + (a.g ? '' : '<span style="color:#aaa">sem EAN</span>'); }
@@ -200,7 +200,8 @@
       let m = 0;
       if (e.cont && Date.now() - tEdit > 5000) Object.keys(e.cont).forEach(k => { if ((cont[k] || 0) !== e.cont[k]) { cont[k] = e.cont[k]; m++; } });
       if (e.vol && Date.now() - tEdit > 5000 && e.vol !== vol) { vol = e.vol; m++; }
-      if (e.impresso && !impresso) { impresso = true; m++; }
+      if (!!e.impresso !== impresso) { impresso = !!e.impresso; m++; }
+      if (e.feitos) { const pend = {}; fila.forEach(f => { if (f.D && f.D.nf === nf) pend[f.tipo + '|' + f.item] = 1; }); const nv = {}; e.feitos.concat(Object.keys(pend)).forEach(k => nv[k] = 1); if (Object.keys(nv).sort().join() !== Object.keys(feitos).sort().join()) { feitos = nv; m++; } }
       if (m) { if (alvo && alvo.tipo === 'ITEM' && itemOk(alvo)) alvo = proximo(); desenhar(); }
     }).catch(() => { });
   }, 12000);
@@ -238,8 +239,9 @@
       return desenhar();
     }
     if (a.tipo !== 'VOLUME' || !itensOk()) return;
-    if (!impresso && !confirm('A etiqueta ainda não foi impressa pelo app. Tirar a foto mesmo assim?')) return;
+    if (!impresso) { bip('erro'); return msg('Imprima a etiqueta e a NF antes da foto dos volumes.', 3500); }
     capturar(a, false); bip('ok'); desenhar();
+    if (pronta()) setTimeout(() => { if (pronta()) $('concluir').click(); }, 600);   // a foto dos volumes é o último passo: conclui sozinho
   });
 
   // ---------- envio em segundo plano ----------
