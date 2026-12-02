@@ -137,7 +137,7 @@
     const passo = !itensOk() ? 1 : !impresso ? 2 : 3;
     $('topo').innerHTML = 'NF ' + esc(nfTxt()) + ' · ' + (a.tipo === 'VOLUME' ? (passo === 1 ? 'Volumes (bipe os itens primeiro)' : passo === 2 ? '2 · Imprima a etiqueta de volumes e a NF' : '3 · Foto de todos os volumes com a etiqueta de envio visível') : esc('1 · Item ' + a.ix + '/' + (alvos.length - 1) + ' · ' + a.prod)) + '<small>' + esc(N.cli || '') + (N.transp ? ' · ' + esc(N.transp) : '') + '</small>';
     $('ean').textContent = a.tipo === 'VOLUME' ? (passo === 1 ? '⚠ Faltam itens: toque no item e bipe o EAN' : passo === 2 ? '🖨 Confira os volumes e toque em Imprimir' : '📷 Junte os volumes com a etiqueta de envio visível e tire a foto') : (a.g ? '🔎 Bipe o EAN de cada unidade' : '📷 Item sem EAN: tire a foto do produto (conta a quantidade da nota; ajuste no + / −)');
-    if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>' + (passo >= 2 ? '<button data-imp="1" style="width:auto;padding:0 12px;font-size:15px;background:' + (impresso ? '#444' : '#9A3334') + '">' + (imprimindo ? '…' : impresso ? '🖨 Reimprimir' : '🖨 Imprimir') + '</button>' : '');
+    if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>' + (passo >= 2 ? '<button data-imp="1" style="width:auto;padding:0 12px;font-size:15px;background:' + (impresso ? '#444' : '#9A3334') + '">' + (imprimindo ? '…' : impresso ? '🖨 Reimprimir…' : '🖨 Imprimir') + '</button>' : '');
     else { const c = cont[a.item] || 0; $('conta').innerHTML = '<span>Contado</span><button data-c="-1">−</button><b style="color:' + (c === a.qtd ? '#66bb6a' : c > a.qtd ? '#ef5350' : '#fff') + '">' + c + ' / ' + a.qtd + '</b><button data-c="1">+</button>' + (a.g ? '' : '<span style="color:#aaa">sem EAN</span>'); }
     $('chips').innerHTML = alvos.map((x, k) => { const fe = x.tipo === 'VOLUME' ? feitos['VOLUME|VOLUMES'] : itemOk(x); return '<button data-k="' + k + '" class="' + (x === a ? 'on ' : '') + (fe ? 'okc' : '') + '">' + (fe ? '✓ ' : '') + esc(x.chip) + (x.tipo === 'ITEM' ? ' ' + (cont[x.item] || 0) + '/' + x.qtd : '') + '</button>'; }).join('');
     $('concluir').style.display = pronta() ? 'block' : 'none';
@@ -152,13 +152,16 @@
     if (b.dataset.c && alvo.tipo === 'ITEM' && itemOk(alvo)) { bip('ok'); alvo = proximo(); }
     sincCont(); desenhar();
   });
-  async function imprimir() {
-    if (!N || imprimindo || !itensOk()) return;
+  window.__reimp = t => { fecharTela(); imprimir(t); };
+  async function imprimir(tipo) {
+    if (!N || imprimindo) return;
+    if (!itensOk()) { bip('erro'); return msg('Só imprime com todos os itens bipados (e foto dos itens sem EAN).', 3500); }
     if (!vol) return msg('Informe quantos volumes', 2500);
-    if (impresso && !confirm('Imprimir de novo a etiqueta e a NF ' + nfTxt() + '?')) return;
+    if (impresso && !tipo) return tela('Reimprimir · NF ' + esc(nfTxt()) + '<br><small style="color:#bbb">O que precisa sair de novo?</small>',
+      '<button onclick="__reimp(\'ETIQUETA\')">🏷 Só a etiqueta de volumes</button><button onclick="__reimp(\'DANFE\')">📄 Só a NF (A4)</button><button onclick="__reimp(\'AMBOS\')" style="background:#444">As duas</button><button onclick="document.getElementById(\'tela\').style.display=\'none\'" style="background:#333">Cancelar</button>');
     imprimindo = true; desenhar();
     try {
-      const d = await jsonp({ acao: 'imprimir', nf: N.nf, vol: vol, conf: BASE.conf, re: impresso ? 1 : 0 });
+      const d = await jsonp({ acao: 'imprimir', nf: N.nf, vol: vol, conf: BASE.conf, re: impresso ? 1 : 0, tipo: tipo || 'AMBOS', cont: JSON.stringify(cont) });
       if (d.erro) { bip('erro'); msg(d.erro, 5000); }
       else { impresso = true; bip('ok'); msg(d.msg || 'Enviado para impressão ✓', 3500, true); sincCont(); }
     } catch (e) { bip('erro'); msg('Não consegui mandar imprimir (' + e.message + ').', 4000); }
