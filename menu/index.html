@@ -38,6 +38,20 @@
   .voltar{font:inherit;border:1px solid #c9bcbc;background:#fff;border-radius:10px;padding:10px 16px;margin-bottom:16px;cursor:pointer}
   .pend{opacity:.55}
   #aviso{display:none;background:#fff4d6;border:1px solid #e8c766;border-radius:12px;padding:12px 14px;margin:0 0 18px}
+  .login{max-width:380px;margin:20px auto;background:#fff;border:1px solid #e2dcdc;border-radius:20px;padding:24px}
+  .login label{display:block;font-size:14px;color:#606062;margin:14px 0 6px}
+  .inp{width:100%;font:inherit;padding:12px;border:1px solid #c9bcbc;border-radius:10px;background:#fff}
+  .btn{font:inherit;border:0;border-radius:10px;padding:12px 18px;background:#9A3334;color:#fff;cursor:pointer}
+  .btn.full{width:100%;margin-top:18px}.btn.sec{background:#fff;color:#2C2B2B;border:1px solid #c9bcbc}
+  .erro{color:#9A3334;font-size:14px;min-height:20px;margin-top:10px}
+  #sair{font:inherit;font-size:13px;margin-left:8px;border:1px solid #c9bcbc;background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer}
+  .card{background:#fff;border:1px solid #e2dcdc;border-radius:16px;padding:16px;margin:0 0 16px}
+  .card h2{margin:0 0 10px;font-size:19px}
+  .usr{border-top:1px solid #eee;padding:12px 0;display:grid;gap:8px}
+  .usr .lin{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .usr .mods label{display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-size:14px}
+  .tag{display:inline-block;border-radius:20px;padding:3px 10px;font-size:13px;background:#f4e4e4;color:#742329}
+  .ok{background:#e3f3e6;color:#1d6b2f}
   footer{text-align:center;color:#9a9a9a;font-size:12px;padding:0 0 20px}
 </style>
 </head>
@@ -51,12 +65,12 @@
 <footer>Araucária Operações · Expedição e estoque</footer>
 <script>
   // Link do Painel de Envios: tem chave de acesso, então não fica no código público.
-  // Chega uma vez pelo link de configuração (#painel=...) e fica guardado só neste aparelho.
   try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get('painel')) { localStorage.setItem('painel_url', h.get('painel')); history.replaceState(null, '', location.pathname); } } catch (e) { }
   const PAINEL = (() => { try { return localStorage.getItem('painel_url') || ''; } catch (e) { return ''; } })();
-  const BASE = (() => { try { return JSON.parse(localStorage.getItem('cam_base') || 'null'); } catch (e) { return null; } })();
+  const CONF = 'https://script.google.com/macros/s/AKfycbxYYOvM34umJVI_07u7F14rOfUX6-DsJKrpJjG34VDl9EgEIa_cxsyK95xRVoZMlwZ0KA/exec';   // app de conferência (login único)
   const PRE = 'https://script.google.com/a/macros/araucariaatacadista.com.br/s/AKfycbzxbs9Fdl_rMMt-VJLw0RLLUN2fhugz06ihgy4UmWovkRHWSYzs4SLl9zIdJSomq4syZg/exec';
-  const EST = 'https://script.google.com/a/macros/araucariaatacadista.com.br/s/AKfycbw6xROT1p9QFORfLjTqvwJcnATH0PBvRv1bqktFUnOhmThZr5wmaZ2t6a3_pUZhjnkcJw/exec';   // WMS estoque (homologação, conta christoffer@, login pela conta do tablet)
+  const EST = 'https://script.google.com/a/macros/araucariaatacadista.com.br/s/AKfycbw6xROT1p9QFORfLjTqvwJcnATH0PBvRv1bqktFUnOhmThZr5wmaZ2t6a3_pUZhjnkcJw/exec';
+  const MODS = { pre: 'Pré-separação', rec: 'Recebimento', alo: 'Alocação', mapa: 'Mapa 2D / 3D', inv: 'Inventário', dev: 'Devoluções', conf: 'Conferência' };
   const I = {
     pre: '<path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 16l2 2 4-4"/>',
     rec: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
@@ -69,21 +83,58 @@
     cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     lista: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8l1.5 1.5L13 7M9 14h6M9 17h4"/>',
     plan: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
-    rec2: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.5 17.5A2 2 0 004.2 20.5h15.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>'
+    rec2: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.5 17.5A2 2 0 004.2 20.5h15.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',
+    cfg: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
   };
-  const HOME = [
-    { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', u: PRE },
-    { id: 'rec', t: 'Recebimento', d: 'NF do fornecedor e conferência cega', u: EST + '?modulo=recebimento' },
-    { id: 'alo', t: 'Alocação', d: 'Guardar volume na vaga pelo QR', u: EST + '?modulo=alocacao' },
-    { id: 'mapa', t: 'Mapa 2D / 3D', d: 'As 332 vagas do galpão', u: EST + '?modulo=mapa' },
-    { id: 'inv', t: 'Inventário', d: 'Contagem por vaga e SKU', u: EST + '?modulo=inventario' },
-    { id: 'dev', t: 'Devoluções', d: 'Entrada, quarentena e reclamações', sub: 'dev' },
-    { id: 'conf', t: 'Conferência expedição', d: 'Bipar DANFE, fotos e coleta', sub: 'conf', dest: 1 }
-  ];
+  // ---------- sessão única ----------
+  let S = (() => { try { return JSON.parse(localStorage.getItem('op_sessao') || 'null'); } catch (e) { return null; } })();
+  function guardar(s) { S = s; try { s ? localStorage.setItem('op_sessao', JSON.stringify(s)) : localStorage.removeItem('op_sessao'); } catch (e) { } }
+  let seq = 0;
+  function api(acao, p) {
+    return new Promise((ok, fail) => {
+      const cb = 'op_cb' + (++seq) + '_' + Date.now(), sc = document.createElement('script');
+      const q = new URLSearchParams(Object.assign({ acao: acao, cb: cb }, p || {}));
+      const t = setTimeout(() => { limpar(); fail(new Error('Sem resposta do servidor. Confira a internet.')); }, 25000);
+      function limpar() { clearTimeout(t); delete window[cb]; sc.remove(); }
+      window[cb] = r => { limpar(); r && r.erro ? fail(new Error(r.erro)) : ok(r); };
+      sc.onerror = () => { limpar(); fail(new Error('Sem conexão com o servidor.')); };
+      sc.src = CONF + '?' + q.toString(); document.head.appendChild(sc);
+    });
+  }
+  const pode = id => !!S && (S.gestor || (S.modulos || []).indexOf(id) >= 0);
+  const comSessao = u => !S || !/script\.google\.com/.test(u) ? u : u + (u.indexOf('?') < 0 ? '?' : '&') + 'sessao=' + encodeURIComponent(S.token);
+  function telaLogin(msg) {
+    fecharApp(); document.getElementById('quem').innerHTML = '';
+    document.getElementById('tela').innerHTML = '<div class="login"><h1>Entrar</h1><p class="sub">Use o mesmo nome e senha da conferência.</p><label>Seu nome</label><select id="lnome" class="inp"><option value="">Carregando…</option></select><label>Senha</label><input id="lsenha" class="inp" type="password" inputmode="numeric" maxlength="6" onkeydown="if(event.key===\'Enter\')entrar()"><button class="btn full" onclick="entrar()">Entrar</button><div class="erro" id="lerro">' + esc(msg || '') + '</div></div>';
+    api('nomes').then(r => { const ult = localStorage.getItem('op_ult') || ''; document.getElementById('lnome').innerHTML = '<option value="">Selecione seu nome</option>' + (r.nomes || []).map(n => '<option' + (n === ult ? ' selected' : '') + '>' + esc(n) + '</option>').join(''); })
+      .catch(e => { document.getElementById('lerro').textContent = e.message; });
+  }
+  async function entrar() {
+    const n = document.getElementById('lnome').value, s = document.getElementById('lsenha').value, er = document.getElementById('lerro');
+    if (!n || !s) { er.textContent = 'Escolha seu nome e digite a senha.'; return; }
+    er.textContent = 'Entrando…';
+    try { const r = await api('login', { nome: n, senha: s }); localStorage.setItem('op_ult', n); guardar({ token: r.token, nome: r.nome, gestor: r.gestor, modulos: r.modulos }); limparQuadros(); iniciar(); }
+    catch (e) { er.textContent = e.message; }
+  }
+  function sair() { guardar(null); limparQuadros(); telaLogin(); }
+  // ---------- telas ----------
+  function HOME() {
+    const h = [
+      { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', u: PRE },
+      { id: 'rec', t: 'Recebimento', d: 'NF do fornecedor e conferência cega', u: EST + '?modulo=recebimento' },
+      { id: 'alo', t: 'Alocação', d: 'Guardar volume na vaga pelo QR', u: EST + '?modulo=alocacao' },
+      { id: 'mapa', t: 'Mapa 2D / 3D', d: 'As 332 vagas do galpão', u: EST + '?modulo=mapa' },
+      { id: 'inv', t: 'Inventário', d: 'Contagem por vaga e SKU', u: EST + '?modulo=inventario' },
+      { id: 'dev', t: 'Devoluções', d: 'Entrada, quarentena e reclamações', sub: 'dev' },
+      { id: 'conf', t: 'Conferência expedição', d: 'Bipar DANFE, fotos e coleta', sub: 'conf', dest: 1 }
+    ].filter(a => pode(a.id));
+    if (S && S.gestor) h.push({ id: 'cfg', t: 'Configurações', d: 'Usuários, permissões, impressoras e módulos', cfg: 1 });
+    return h;
+  }
   const SUB = {
     conf: { t: 'Conferência expedição', d: 'Escolha como vai conferir', itens: [
       { id: 'cam', t: 'Câmera · Bipe a DANFE', d: 'Conferir bipando a DANFE e os produtos', u: '../', dest: 1 },
-      { id: 'lista', t: 'App de conferência', d: 'Lista de NFs, itens para separar e gestor', u: BASE && BASE.u ? BASE.u : '', app: 1 },
+      { id: 'lista', t: 'App de conferência', d: 'Lista de NFs, itens para separar e gestor', u: CONF },
       { id: 'ean', t: 'Gerador de EAN', d: 'Códigos de barras na tela para testar a câmera', u: '../ean/' },
       { id: 'plan', t: 'Painel de Envios', d: 'Transportadoras, prazos, coletas e fotos', u: PAINEL, painel: 1, fora: 1 }
     ] },
@@ -95,30 +146,74 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const icone = id => '<div class="ic"><svg viewBox="0 0 24 24">' + I[id] + '</svg></div>';
   function bloco(a) {
-    const pend = !a.sub && !a.u;
+    const pend = !a.sub && !a.u && !a.cfg;
     const cls = 'app' + (a.dest ? ' dest' : '') + (pend ? ' pend' : '');
-    const conteudo = icone(a.id) + '<b>' + esc(a.t) + '</b><small>' + esc(a.d) + (pend ? (a.inst ? '<br>(em instalação)' : '<br>(link pendente)') : '') + '</small>';
+    const conteudo = icone(a.id) + '<b>' + esc(a.t) + '</b><small>' + esc(a.d) + (pend ? '<br>(link pendente)' : '') + '</small>';
+    if (a.cfg) return '<button class="' + cls + '" data-cfg="1">' + conteudo + '</button>';
     if (a.sub) return '<button class="' + cls + '" data-sub="' + a.sub + '">' + conteudo + '</button>';
-    if (pend) return '<button class="' + cls + '" data-pend="' + (a.app ? 'app' : a.painel ? 'painel' : a.inst ? 'inst' : '1') + '">' + conteudo + '</button>';
-    return '<a class="' + cls + '" href="' + esc(a.u) + '"' + (a.fora ? ' target="_blank" rel="noopener"' : ' data-abrir="1"') + ' data-t="' + esc(a.t) + '">' + conteudo + '</a>';
+    if (pend) return '<button class="' + cls + '" data-pend="' + (a.painel ? 'painel' : '1') + '">' + conteudo + '</button>';
+    const u = a.fora ? a.u : comSessao(a.u);
+    return '<a class="' + cls + '" href="' + esc(u) + '"' + (a.fora ? ' target="_blank" rel="noopener"' : ' data-abrir="1"') + ' data-t="' + esc(a.t) + '">' + conteudo + '</a>';
   }
   function home() {
     history.replaceState({ s: '' }, '');
-    document.getElementById('tela').innerHTML = '<h1>Olá' + (BASE && BASE.conf ? ', ' + esc(BASE.conf.split(' ')[0]) : '') + '!</h1><p class="sub">Escolha o aplicativo</p><p id="aviso"></p><div class="apps">' + HOME.map(bloco).join('') + '</div>';
+    document.getElementById('tela').innerHTML = '<h1>Olá, ' + esc(String(S.nome).split(' ')[0]) + '!</h1><p class="sub">Escolha o aplicativo</p><p id="aviso"></p><div class="apps">' + HOME().map(bloco).join('') + '</div>';
   }
   function sub(k, push) {
     const s = SUB[k]; if (push) history.pushState({ s: k }, '');
     document.getElementById('tela').innerHTML = '<button class="voltar" data-home="1">‹ Voltar</button><h1>' + esc(s.t) + '</h1><p class="sub">' + esc(s.d) + '</p><p id="aviso"></p><div class="apps">' + s.itens.map(bloco).join('') + '</div>';
   }
+  // ---------- configurações (só gestor) ----------
+  let USUARIOS = [];
+  async function config(push) {
+    if (push) history.pushState({ s: 'cfg' }, '');
+    const t = document.getElementById('tela');
+    t.innerHTML = '<button class="voltar" data-home="1">‹ Voltar</button><h1>Configurações</h1><p class="sub">Só o gestor vê esta tela.</p>' +
+      '<div class="card"><h2>Usuários e permissões</h2><div id="usrs">Carregando…</div>' +
+      '<div class="usr"><b>Novo colaborador</b><div class="lin"><input id="nnome" class="inp" style="max-width:240px" placeholder="Nome"><input id="nsenha" class="inp" style="max-width:160px" placeholder="Senha (4 a 6 números)" inputmode="numeric" maxlength="6"><label><input type="checkbox" id="ngestor"> gestor</label><button class="btn" onclick="novoUsuario()">Criar</button></div><div class="mods" id="nmods">' + Object.keys(MODS).map(k => '<label><input type="checkbox" value="' + k + '" checked> ' + MODS[k] + '</label>').join('') + '</div><div class="erro" id="nerro"></div></div></div>' +
+      '<div class="card"><h2>Impressoras e estações</h2><div id="ests">Carregando…</div></div>' +
+      '<div class="card"><h2>Configurações dos módulos</h2><div class="apps">' + [
+        { id: 'lista', t: 'Conferência › Gestor', d: 'Colaboradores, Tiny, transportadoras e resumo', u: CONF },
+        { id: 'alo', t: 'WMS › Supervisor', d: 'Vagas, saldos, devoluções e cadastro', u: EST + '?modulo=supervisor' },
+        { id: 'pre', t: 'Pré-separação', d: 'Lista, conferência e impressão', u: PRE },
+        { id: 'plan', t: 'Painel de Envios', d: 'Transportadoras e coletas', u: PAINEL, painel: 1, fora: 1 }
+      ].map(bloco).join('') + '</div></div>';
+    try { USUARIOS = await api('usuarios', { tk: S.token }); desenharUsuarios(); } catch (e) { document.getElementById('usrs').textContent = e.message; }
+    try {
+      const r = await api('estacoes', { tk: S.token }), vivo = r.conferencia && Date.now() - r.conferencia < 3 * 60000;
+      document.getElementById('ests').innerHTML = '<p><span class="tag' + (vivo ? ' ok' : '') + '">' + (vivo ? '● Ligada' : '● Desligada') + '</span> Estação da Elgin (etiquetas da conferência e da pré-separação)' + (r.conferencia ? ' · visto por último ' + new Date(r.conferencia).toLocaleString('pt-BR') : '') + '</p><p class="sub">A NF A4 sai pela estação do computador da HP. O link de cada estação fica no Gestor da conferência.</p>';
+    } catch (e) { document.getElementById('ests').textContent = e.message; }
+  }
+  function desenharUsuarios() {
+    document.getElementById('usrs').innerHTML = USUARIOS.map((u, i) => '<div class="usr"><div class="lin"><b>' + esc(u.nome) + '</b>' + (u.gestor ? '<span class="tag">gestor</span>' : '') + (u.ativo ? '' : '<span class="tag">bloqueado</span>') +
+      '<label><input type="checkbox" data-u="' + i + '" data-c="gestor"' + (u.gestor ? ' checked' : '') + '> gestor</label><label><input type="checkbox" data-u="' + i + '" data-c="ativo"' + (u.ativo ? ' checked' : '') + '> ativo</label>' +
+      '<input class="inp" style="max-width:170px" placeholder="Nova senha (opcional)" inputmode="numeric" maxlength="6" data-u="' + i + '" data-c="senha"><button class="btn" onclick="salvarUsuario(' + i + ')">Salvar</button></div>' +
+      '<div class="mods">' + Object.keys(MODS).map(k => '<label><input type="checkbox" data-u="' + i + '" data-m="' + k + '"' + ((u.modulos || []).indexOf(k) >= 0 ? ' checked' : '') + (u.gestor ? ' disabled' : '') + '> ' + MODS[k] + '</label>').join('') + '</div><div class="erro" id="uerro' + i + '"></div></div>').join('');
+  }
+  async function salvarUsuario(i) {
+    const q = s => document.querySelector('[data-u="' + i + '"]' + s), u = USUARIOS[i], er = document.getElementById('uerro' + i);
+    const dados = { nome: u.nome, gestor: q('[data-c="gestor"]').checked, ativo: q('[data-c="ativo"]').checked, modulos: [...document.querySelectorAll('[data-u="' + i + '"][data-m]')].filter(x => x.checked).map(x => x.dataset.m) };
+    const sn = q('[data-c="senha"]').value.trim(); if (sn) dados.senha = sn;
+    er.textContent = 'Salvando…';
+    try { USUARIOS = await api('salvarUsuario', { tk: S.token, dados: JSON.stringify(dados) }); desenharUsuarios(); } catch (e) { er.textContent = e.message; }
+  }
+  async function novoUsuario() {
+    const er = document.getElementById('nerro');
+    const dados = { novo: true, nome: document.getElementById('nnome').value.trim(), senha: document.getElementById('nsenha').value.trim(), gestor: document.getElementById('ngestor').checked, modulos: [...document.querySelectorAll('#nmods input')].filter(x => x.checked).map(x => x.value) };
+    er.textContent = 'Criando…';
+    try { USUARIOS = await api('salvarUsuario', { tk: S.token, dados: JSON.stringify(dados) }); desenharUsuarios(); er.textContent = 'Criado.'; document.getElementById('nnome').value = ''; document.getElementById('nsenha').value = ''; } catch (e) { er.textContent = e.message; }
+  }
+  // ---------- navegação ----------
   document.addEventListener('click', e => {
-    const el = e.target.closest('[data-sub],[data-home],[data-pend]'); if (!el) return;
+    const el = e.target.closest('[data-sub],[data-home],[data-pend],[data-cfg]'); if (!el) return;
+    if (el.dataset.cfg) return config(true);
     if (el.dataset.sub) return sub(el.dataset.sub, true);
     if (el.dataset.home) return history.back();
     const av = document.getElementById('aviso'); av.style.display = 'block';
-    av.textContent = el.dataset.pend === 'inst' ? 'Este módulo ainda não tem o próprio Apps Script publicado. Ele entra aqui assim que for instalado.' : el.dataset.pend === 'painel' ? 'Painel ainda não configurado neste aparelho: abra uma vez o link de configuração do Painel que o gestor tem.' : el.dataset.pend === 'app' ? 'Primeira vez neste aparelho: abra o app de conferência pelo link de sempre e toque em Bipar na lista uma vez. Depois este botão passa a funcionar.' : 'Este aplicativo ainda não tem link cadastrado.';
+    av.textContent = el.dataset.pend === 'painel' ? 'Painel ainda não configurado neste aparelho: abra uma vez o link de configuração do Painel de Envios.' : 'Link ainda não configurado.';
   });
-  // cada sistema abre aqui dentro, numa tela própria que fica guardada (volta ao mesmo ponto)
   const quadros = {}; let atualUrl = '';
+  function limparQuadros() { Object.keys(quadros).forEach(k => { quadros[k].remove(); delete quadros[k]; }); }
   function abrirApp(url, titulo, push) {
     Object.values(quadros).forEach(f => f.style.display = 'none');
     let f = quadros[url];
@@ -134,9 +229,15 @@
   });
   document.getElementById('inicio').addEventListener('click', () => history.back());
   document.getElementById('fora').addEventListener('click', () => { if (atualUrl) window.open(atualUrl, '_blank'); });
-  window.addEventListener('popstate', e => { const st = e.state || {}; if (st.app) { abrirApp(st.app, st.t, false); return; } fecharApp(); const k = st.s; k ? sub(k) : home(); });
-  if (BASE && BASE.conf) document.getElementById('quem').textContent = BASE.conf;
-  home();
+  window.addEventListener('popstate', e => { if (!S) return; const st = e.state || {}; if (st.app) { abrirApp(st.app, st.t, false); return; } fecharApp(); const k = st.s; k === 'cfg' ? config(false) : k ? sub(k) : home(); });
+  function iniciar() {
+    document.getElementById('quem').innerHTML = esc(S.nome) + (S.gestor ? ' · gestor' : '') + '<button id="sair" onclick="sair()">Sair</button>';
+    home();
+    // confere a sessão no servidor (senha trocada, usuário bloqueado ou permissões novas)
+    api('sessao', { tk: S.token }).then(r => { guardar(Object.assign({}, S, { nome: r.nome, gestor: r.gestor, modulos: r.modulos })); if (!document.getElementById('app').classList.contains('on') && !(history.state && history.state.s)) home(); })
+      .catch(e => { if (/SESSAO_INVALIDA/.test(e.message)) { guardar(null); telaLogin('Sua sessão expirou. Entre de novo.'); } });
+  }
+  S && S.token ? iniciar() : telaLogin();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>
 </body>
