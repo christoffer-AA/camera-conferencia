@@ -165,7 +165,8 @@
     imprimindo = false; desenhar();
   }
   let tCont = null;
-  function sincCont() { clearTimeout(tCont); const nf = N.nf, c = Object.assign({}, cont), v = vol; tCont = setTimeout(() => post({ acao: 'contagem', nf: nf, cont: c, vol: v }).catch(() => { }), 1200); }
+  let tEdit = 0;
+  function sincCont() { tEdit = Date.now(); clearTimeout(tCont); const nf = N.nf, c = Object.assign({}, cont), v = vol; tCont = setTimeout(() => post({ acao: 'contagem', nf: nf, cont: c, vol: v }).catch(() => { }), 1200); }
 
   function desenharLista() {
     const q = ($('numNF').value || '').trim().toLowerCase(), qn = q.replace(/\D/g, '');
@@ -182,6 +183,24 @@
     if (n && n.st === 'EM_CONFERENCIA' && n.por && n.por !== BASE.conf && !confirm('A NF está com ' + n.por + '. Assumir mesmo assim?')) return;
     abrirNF(String(d.dataset.nf)); });
   $('numNF').addEventListener('input', () => { if (modo === 'danfe') desenharLista(); });
+
+  // ---------- mesmos dados do app: a NF aberta se atualiza sozinha ----------
+  setInterval(() => {
+    if (modo !== 'nf' || !N || document.hidden) return;
+    const nf = N.nf;
+    jsonp({ acao: 'status', nf: nf }).then(e => {
+      if (!N || N.nf !== nf || !e || e.erro) return;
+      if (/CONFERIDA|AGUARDANDO|COLETADA|DIVERGENCIA|ADIADA|IGNORADA/.test(e.status || '') && !fins.some(f => f.nf === nf)) {
+        bip('erro'); msg('A NF ' + nfTxt() + ' foi finalizada no app' + (e.conferente ? ' por ' + e.conferente : '') + ' (' + e.status + ').', 5000);
+        delete PRE[nf]; N = null; modo = 'danfe'; alvos = []; return desenhar();
+      }
+      let m = 0;
+      if (e.cont && Date.now() - tEdit > 5000) Object.keys(e.cont).forEach(k => { if ((cont[k] || 0) !== e.cont[k]) { cont[k] = e.cont[k]; m++; } });
+      if (e.vol && Date.now() - tEdit > 5000 && e.vol !== vol) { vol = e.vol; m++; }
+      if (e.impresso && !impresso) { impresso = true; m++; }
+      if (m) { if (alvo && alvo.tipo === 'ITEM' && itemOk(alvo)) alvo = proximo(); desenhar(); }
+    }).catch(() => { });
+  }, 12000);
 
   // ---------- foto ----------
   function marca(c, a) {
