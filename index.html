@@ -20,6 +20,7 @@
   video{width:100%;height:100%;object-fit:cover}
   #flash{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .15s;pointer-events:none}
   #trocar{display:none;position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:9px 13px;font-size:14px}
+  #foco{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:9px 13px;font-size:14px;display:none}
   #mira{display:none;position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px dashed rgba(255,255,255,.8);border-radius:12px;pointer-events:none}
   #conta{display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 10px;background:#1a1a1a;font-size:15px}
   #conta button{width:44px;height:38px;border:0;border-radius:10px;background:#444;color:#fff;font-size:22px}
@@ -50,7 +51,7 @@
 <div id="app">
   <div id="topo">Carregando…</div>
   <div id="ean"></div>
-  <div id="visor"><video id="v" autoplay playsinline muted></video><div id="mira"></div><div id="flash"></div><button id="trocar">🔄 Trocar câmera</button></div>
+  <div id="visor"><video id="v" autoplay playsinline muted></video><div id="mira"></div><div id="flash"></div><button id="trocar">🔄 Trocar câmera</button><button id="foco">🎯 Focar</button></div>
   <div id="digitar"><input id="numNF" placeholder="Buscar nº da NF ou cliente"><button id="abrirNum">↻</button></div>
   <div id="lista"></div>
   <div id="conta"></div>
@@ -74,7 +75,7 @@
   const BASE = { u: B.u, p: B.p, conf: B.conf || '' };
 
   // ---------- estado ----------
-  let impresso = false, imprimindo = false, modo = 'danfe', N = null, alvos = [], alvo = null, feitos = {}, cont = {}, vol = 1, mapaG = {};
+  let TR = [], filtroT = '', carreg = null, impresso = false, imprimindo = false, modo = 'danfe', N = null, alvos = [], alvo = null, feitos = {}, cont = {}, vol = 1, mapaG = {};
   let fila = [], ativos = 0, total = 0, ok = 0, falhas = 0, concluindo = false;
 
   function msg(t, ms, bom) { const m = $('msg'); m.textContent = t; m.className = bom ? 'bom' : ''; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', ms || 2500); }
@@ -122,9 +123,18 @@
     $('digitar').style.display = modo === 'danfe' ? 'flex' : 'none';
     $('mira').style.display = 'none';
     $('visor').style.display = modo === 'danfe' ? 'none' : 'block';
+    $('foco').style.display = modo === 'danfe' ? 'none' : 'block';
     $('lista').style.display = modo === 'danfe' ? 'block' : 'none';
     $('base').style.display = modo === 'danfe' ? 'none' : 'flex';
-    $('disparo').style.visibility = (modo === 'nf' && alvo && ((alvo.tipo === 'VOLUME' && itensOk()) || (alvo.tipo === 'ITEM' && !alvo.g))) ? 'visible' : 'hidden';
+    $('disparo').style.visibility = (modo === 'nf' && alvo && ((alvo.tipo === 'VOLUME' && itensOk()) || alvo.tipo === 'ITEM')) ? 'visible' : 'hidden';
+    if (modo === 'carreg') {
+      $('disparo').style.visibility = 'visible';
+      $('topo').innerHTML = '🚚 Foto do caminhão · ' + esc(carreg) + '<small>Fotografe o caminhão com as mercadorias carregadas</small>';
+      $('ean').textContent = '📷 Enquadre o caminhão e toque no botão vermelho';
+      $('conta').innerHTML = '<button data-cancel="1" style="width:auto;padding:0 14px;font-size:15px">‹ Voltar à lista</button>';
+      $('chips').innerHTML = ''; $('concluir').style.display = 'none';
+      return;
+    }
     if (modo === 'danfe') {
       $('topo').innerHTML = '📦 Escolha o pedido para separar<small>' + (B.ultima ? 'NF ' + esc(B.ultima) + ' concluída ✓ · ' : '') + esc(BASE.conf) + '</small>';
       $('ean').textContent = (fila.length ? '📤 ' + fila.length + ' foto(s) subindo · ' : '') + (fins.length ? fins.length + ' concluindo · ' : '') + 'Toque no pedido para começar';
@@ -136,7 +146,7 @@
     const a = alvo;
     const passo = !itensOk() ? 1 : !impresso ? 2 : 3;
     $('topo').innerHTML = 'NF ' + esc(nfTxt()) + ' · ' + (a.tipo === 'VOLUME' ? (passo === 1 ? 'Volumes (bipe os itens primeiro)' : passo === 2 ? '2 · Imprima a etiqueta de volumes e a NF' : '3 · Foto de todos os volumes com a etiqueta colada (conclui a NF)') : esc('1 · Item ' + a.ix + '/' + (alvos.length - 1) + ' · ' + a.prod)) + '<small>' + esc(N.cli || '') + (N.transp ? ' · ' + esc(N.transp) : '') + '</small>';
-    $('ean').textContent = a.tipo === 'VOLUME' ? (passo === 1 ? '⚠ Faltam itens: toque no item e bipe o EAN' : passo === 2 ? '🖨 Confira os volumes e toque em Imprimir' : '📷 Junte os volumes com a etiqueta de envio visível e tire a foto') : (a.g ? '🔎 Bipe o EAN de cada unidade' : '📷 Item sem EAN: tire a foto do produto (conta a quantidade da nota; ajuste no + / −)');
+    $('ean').textContent = a.tipo === 'VOLUME' ? (passo === 1 ? '⚠ Faltam itens: toque no item e bipe o EAN' : passo === 2 ? '🖨 Confira os volumes e toque em Imprimir' : '📷 Junte os volumes com a etiqueta de envio visível e tire a foto') : (a.g ? '🔎 Bipe o EAN de cada unidade · EAN rasurado ou não lê? Tire a foto do produto' : '📷 Item sem EAN: tire a foto do produto (conta a quantidade da nota; ajuste no + / −)');
     if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>' + (passo >= 2 ? '<button data-imp="1" style="width:auto;padding:0 12px;font-size:15px;background:' + (impresso ? '#444' : '#9A3334') + '">' + (imprimindo ? '…' : impresso ? '🖨 Reimprimir…' : '🖨 Imprimir') + '</button>' : '');
     else { const c = cont[a.item] || 0; $('conta').innerHTML = '<span>Contado</span><button data-c="-1">−</button><b style="color:' + (c === a.qtd ? '#66bb6a' : c > a.qtd ? '#ef5350' : '#fff') + '">' + c + ' / ' + a.qtd + '</b><button data-c="1">+</button>' + (a.g ? '' : '<span style="color:#aaa">sem EAN</span>'); }
     $('chips').innerHTML = alvos.map((x, k) => { const fe = x.tipo === 'VOLUME' ? feitos['VOLUME|VOLUMES'] : itemOk(x); return '<button data-k="' + k + '" class="' + (x === a ? 'on ' : '') + (fe ? 'okc' : '') + '">' + (fe ? '✓ ' : '') + esc(x.chip) + (x.tipo === 'ITEM' ? ' ' + (cont[x.item] || 0) + '/' + x.qtd : '') + '</button>'; }).join('');
@@ -145,7 +155,9 @@
   }
   $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; alvo = alvos[+b.dataset.k]; desenhar(); });
   $('conta').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || !N) return;
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.cancel) { modo = 'danfe'; carreg = null; return desenhar(); }
+    if (!N) return;
     if (b.dataset.imp) return imprimir();
     if (b.dataset.v) vol = Math.max(0, vol + Number(b.dataset.v));
     if (b.dataset.c) cont[alvo.item] = Math.max(0, (cont[alvo.item] || 0) + Number(b.dataset.c));
@@ -171,18 +183,27 @@
   let tEdit = 0;
   function sincCont() { tEdit = Date.now(); clearTimeout(tCont); const nf = N.nf, c = Object.assign({}, cont), v = vol; tCont = setTimeout(() => post({ acao: 'contagem', nf: nf, cont: c, vol: v }).catch(() => { }), 1200); }
 
+  const canonT = t => { const s = String(t || ''); if (/atual/i.test(s)) return 'Atual Cargas'; if (/rodonaves/i.test(s)) return 'Rodonaves'; if (/bertolini/i.test(s)) return 'Bertolini'; if (/correios|sedex|\bpac\b/i.test(s)) return 'Correios'; return s.trim() || 'Sem transportadora'; };
   function desenharLista() {
     const q = ($('numNF').value || '').trim().toLowerCase(), qn = q.replace(/\D/g, '');
-    const L = Object.values(PRE).filter(n => !q || String(n.nf).replace(/^R32M-/, '').indexOf(qn || '#') >= 0 || String(n.cli || '').toLowerCase().indexOf(q) >= 0);
+    const L = Object.values(PRE).filter(n => (!filtroT || canonT(n.transp) === filtroT) && (!q || String(n.nf).replace(/^R32M-/, '').indexOf(qn || '#') >= 0 || String(n.cli || '').toLowerCase().indexOf(q) >= 0));
+    const ts = [...new Set(Object.values(PRE).map(n => canonT(n.transp)).concat(TR.map(x => x.t)))];
+    const chipsT = '<div style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px">' + ['', ...ts].map(t => { const x = TR.find(y => y.t === t); return '<button data-ft="' + esc(t) + '" style="flex:none;border:0;border-radius:16px;padding:9px 13px;font-size:14px;white-space:nowrap;' + (filtroT === t ? 'background:#9A3334;color:#fff' : 'background:#333;color:#ddd') + '">' + (t ? esc(t) + (x ? ' ' + x.ok + '/' + x.tot : '') : 'Todas') + '</button>'; }).join('') + '</div>';
+    const prontas = TR.filter(x => x.tot > 0 && x.ok === x.tot && x.col < x.tot && x.t !== 'Sem transportadora' && (!filtroT || x.t === filtroT));
+    const cam = prontas.map(x => '<div class="ped" data-carreg="' + esc(x.t) + '" style="border-left-color:' + (x.fotos ? '#2e7d32' : '#e0a800') + ';background:' + (x.fotos ? '#24321f' : '#3a3216') + '"><b>🚚 ' + esc(x.t) + '</b><div class="c">' + (x.fotos ? '✓ ' + x.fotos + ' foto(s) do caminhão · toque para mais uma' : 'Todas as ' + x.tot + ' NF(s) prontas: toque para tirar a foto do caminhão') + '</div></div>').join('');
     L.sort((a, b) => (a.prazo || 9e15) - (b.prazo || 9e15) || String(a.nf).localeCompare(String(b.nf), undefined, { numeric: true }));
-    $('lista').innerHTML = !carregou ? '<div style="padding:30px;text-align:center;color:#bbb">Carregando os pedidos…</div>' : L.length ? L.map(n => {
+    $('lista').innerHTML = chipsT + cam + (!carregou ? '<div style="padding:30px;text-align:center;color:#bbb">Carregando os pedidos…</div>' : L.length ? L.map(n => {
       const un = (n.itens || []).reduce((s, i) => s + (Number(i.qtd) || 0), 0), outro = n.st === 'EM_CONFERENCIA' && n.por && n.por !== BASE.conf;
       return '<div class="ped" data-nf="' + esc(n.nf) + '" style="' + (outro ? 'opacity:.6;border-left-color:#3c78d8' : n.impresso ? 'border-left-color:#2e7d32' : '') + '"><b>NF ' + esc(String(n.nf).replace(/^R32M-/, '')) + '</b>' + (/^R32M-/.test(n.nf) ? ' <small>R32M</small>' : '') +
         '<div class="c">' + esc(n.cli || '') + '</div>' + (n.itens || []).map(i => '<div style="font-size:14px;color:#eee;margin-top:3px">• <b>' + (Number(i.qtd) || 1) + '×</b> ' + esc(i.prod || i.sku || '') + ' <span style="color:#999;font-size:12px">' + esc(i.sku || '') + '</span></div>').join('') + '<div class="s">' + esc(n.transp || 'SEM TRANSPORTADORA') + ' · ' + (n.itens || []).length + ' item(ns) · ' + un + ' un. · ' + (n.volEsp || '?') + ' vol.' + (n.prazo ? ' · ⏰ ML até ' + new Date(n.prazo).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '') +
         (outro ? ' · <b style="color:#90caf9;font-size:12px">com ' + esc(n.por) + '</b>' : n.impresso ? ' · <b style="color:#81c784;font-size:12px">etiqueta impressa</b>' : '') + '</div></div>';
-    }).join('') : '<div style="padding:30px;text-align:center;color:#bbb">' + (q ? 'Nenhum pedido com "' + esc(q) + '".' : 'Nenhum pedido para separar agora. ✓') + '</div>';
+    }).join('') : '<div style="padding:30px;text-align:center;color:#bbb">' + (q ? 'Nenhum pedido com "' + esc(q) + '".' : 'Nenhum pedido para separar agora. ✓') + '</div>');
   }
-  $('lista').addEventListener('click', e => { const d = e.target.closest('.ped'); if (!d) return; const n = PRE[d.dataset.nf];
+  $('lista').addEventListener('click', e => {
+    const f = e.target.closest('[data-ft]'); if (f) { filtroT = f.dataset.ft; return desenharLista(); }
+    const d = e.target.closest('.ped'); if (!d) return;
+    if (d.dataset.carreg) { carreg = d.dataset.carreg; modo = 'carreg'; return desenhar(); }
+    const n = PRE[d.dataset.nf];
     if (n && n.st === 'EM_CONFERENCIA' && n.por && n.por !== BASE.conf && !confirm('A NF está com ' + n.por + '. Assumir mesmo assim?')) return;
     abrirNF(String(d.dataset.nf)); });
   $('numNF').addEventListener('input', () => { if (modo === 'danfe') desenharLista(); });
@@ -213,27 +234,34 @@
     x.fillStyle = 'rgba(44,43,43,.82)'; x.fillRect(0, h - bh, w, bh);
     x.fillStyle = '#9A3334'; x.fillRect(0, h - bh, Math.round(fs * .35), bh);
     const d = new Date(), dt = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    const l1 = 'NF ' + nfTxt() + '  •  ' + (a.tipo === 'ITEM' ? 'SKU ' + a.sku + '  •  item ' + a.ix + '/' + (alvos.length - 1) : 'VOLUMES (' + vol + ')');
-    const l2 = dt + '  •  ' + BASE.conf + '  •  ' + (N.transp || '');
+    const l1 = a.tipo === 'CARREGAMENTO' ? 'CARREGAMENTO  •  ' + a.item : 'NF ' + nfTxt() + '  •  ' + (a.tipo === 'ITEM' ? 'SKU ' + a.sku + '  •  item ' + a.ix + '/' + (alvos.length - 1) : 'VOLUMES (' + vol + ')');
+    const l2 = dt + '  •  ' + BASE.conf + '  •  ' + (a.tipo === 'CARREGAMENTO' ? 'Araucária' : (N.transp || ''));
     x.fillStyle = '#fff'; x.font = '700 ' + fs + 'px Arial'; x.fillText(l1, pad * 2, h - bh + pad + fs * .85);
     x.font = '400 ' + Math.round(fs * .85) + 'px Arial'; x.fillText(l2, pad * 2, h - bh + pad * 2 + fs * 1.8);
   }
   function capturar(a, auto) {
-    const v = $('v'); if (!v.videoWidth || !N) return;
+    const v = $('v'); if (!v.videoWidth || (!N && a.tipo !== 'CARREGAMENTO')) return;
     const k = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
     const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
     marca(c, a);
     const fl = $('flash'); fl.style.background = auto ? '#2e7d32' : '#fff'; fl.style.opacity = '.8'; setTimeout(() => fl.style.opacity = '0', 160);
-    fila.push({ D: { u: BASE.u, p: BASE.p, dl: N.dl, nf: N.nf, cli: N.cli, conf: BASE.conf }, tipo: a.tipo, item: a.item, sku: a.sku, dataUrl: c.toDataURL('image/jpeg', .62) });
-    guardar(); total++; feitos[chave(a)] = 1; enviar();
+    const D = a.tipo === 'CARREGAMENTO' ? { u: BASE.u, p: BASE.p, dl: 'TINY', nf: 'CARREGAMENTO ' + a.item, cli: '', conf: BASE.conf } : { u: BASE.u, p: BASE.p, dl: N.dl, nf: N.nf, cli: N.cli, conf: BASE.conf };
+    fila.push({ D: D, tipo: a.tipo, item: a.item, sku: a.sku, dataUrl: c.toDataURL('image/jpeg', .62) });
+    guardar(); total++; if (a.tipo !== 'CARREGAMENTO') feitos[chave(a)] = 1; enviar();
   }
   $('disparo').addEventListener('click', () => {
+    if (modo === 'carreg' && carreg) {
+      capturar({ tipo: 'CARREGAMENTO', item: carreg, sku: '' }, false); bip('fim');
+      const x = TR.find(y => y.t === carreg); if (x) x.fotos++;
+      msg('✓ Foto do caminhão da ' + carreg + ' salva. As NFs dela ficam como coletadas.', 3500, true);
+      modo = 'danfe'; carreg = null; setTimeout(preCarregar, 8000); return desenhar();
+    }
     if (modo !== 'nf') return;
     const a = alvo;
-    if (a.tipo === 'ITEM' && !a.g) {   // item sem EAN: a foto comprova e conta a quantidade da nota
+    if (a.tipo === 'ITEM') {   // item sem EAN ou EAN que não lê (rasurado): a foto comprova e conta a quantidade da nota
       capturar(a, false); bip('ok');
-      if (!(cont[a.item] > 0)) { cont[a.item] = a.qtd; sincCont(); }
+      if ((cont[a.item] || 0) < a.qtd) { cont[a.item] = a.qtd; sincCont(); }
       if (itemOk(a)) alvo = proximo();
       if (itensOk() && alvo.tipo === 'VOLUME') msg('✓ Todos os itens conferidos! Agora imprima a etiqueta e a NF.', 3500, true);
       return desenhar();
@@ -292,6 +320,7 @@
     fins.push({ u: BASE.u, p: BASE.p, conf: BASE.conf, nf: N.nf, dl: N.dl, vol: vol, cont: Object.assign({}, cont) }); guardarFins();
     delete PRE[N.nf]; bip('fim'); $('numNF').value = ''; B.ultima = txt; N = null; modo = 'danfe'; alvos = []; desenhar();
     msg('✓ NF ' + txt + ' concluída! Escolha o próximo pedido.', 3000, true);
+    setTimeout(preCarregar, 15000);
     processarFins();
   });
 
@@ -299,7 +328,7 @@
   let abrindo = false;
   // pré-carga: todas as NFs da lista ficam no celular, a NF abre na hora ao bipar
   let PRE = {}, carregou = false;
-  function preCarregar() { return jsonp({ acao: 'pre' }).then(d => { if (d && d.nfs) { const m = {}; d.nfs.forEach(n => m[n.nf] = n); PRE = m; carregou = true; completarEans(); if (modo === 'danfe') desenhar(); } else if (d && d.erro) { carregou = true; msg(d.erro, 6000); desenhar(); } }).catch(() => { }); }
+  function preCarregar() { return jsonp({ acao: 'pre' }).then(d => { if (d && d.nfs) { const m = {}; d.nfs.forEach(n => m[n.nf] = n); PRE = m; TR = d.transps || TR; carregou = true; completarEans(); if (modo === 'danfe') desenhar(); } else if (d && d.erro) { carregou = true; msg(d.erro, 6000); desenhar(); } }).catch(() => { }); }
   preCarregar(); setInterval(preCarregar, 60000);
   function completarEans() {   // a NF aberta pelo app vem sem EAN: completa com a pré-carga
     const p = N && PRE[N.nf]; if (!p) return; let mudou = false;
@@ -351,6 +380,7 @@
     const n = norm(c); if (n.length < 7) return;
     const a = mapaG[n];
     if (!a) { if (Object.keys(mapaG).length && c.length >= 8 && c.length <= 14) { bip('erro'); msg('⚠ EAN ' + c + ' NÃO é de nenhum item desta NF!', 4000); } return; }
+    if (!feitos[chave(a)]) capturar(a, true);   // primeira leitura do EAN: guarda a foto do SKU
     cont[a.item] = (cont[a.item] || 0) + 1; sincCont();
     const q = cont[a.item];
     if (q > a.qtd) { bip('erro'); msg('⚠ Item ' + a.ix + ': contado ' + q + ' de ' + a.qtd + ' — passou da nota!', 3500); }
@@ -386,6 +416,7 @@
     try { window._st && window._st.getTracks().forEach(t => t.stop()); } catch (e) { }
     const st = await navigator.mediaDevices.getUserMedia(c); window._st = st;
     const v = $('v'); v.srcObject = st; try { await v.play(); } catch (e) { }
+    focoContinuo();
     return st;
   }
   async function iniciar() {
@@ -413,6 +444,23 @@
     $('trocar').style.display = cams.length > 1 ? 'block' : 'none';
     return true;
   }
+  // ---------- foco ----------
+  async function focar(px, py) {
+    const t = window._st && window._st.getVideoTracks()[0]; if (!t) return;
+    const cap = (t.getCapabilities && t.getCapabilities()) || {}, modos = cap.focusMode || [];
+    const adv = {};
+    if (px != null && cap.pointsOfInterest !== undefined) adv.pointsOfInterest = [{ x: px, y: py }];
+    try {
+      if (modos.indexOf('single-shot') >= 0) { await t.applyConstraints({ advanced: [Object.assign({ focusMode: 'single-shot' }, adv)] }); }
+      else if (modos.indexOf('continuous') >= 0) { if (modos.indexOf('manual') >= 0) await t.applyConstraints({ advanced: [{ focusMode: 'manual' }] }); await t.applyConstraints({ advanced: [Object.assign({ focusMode: 'continuous' }, adv)] }); }
+      else return msg('Esta câmera não deixa ajustar o foco. Afaste um pouco o aparelho (uns 20 a 30 cm).', 3500);
+      msg('🎯 Focando…', 1200, true);
+    } catch (e) { msg('Não consegui focar: ' + (e.message || e), 3000); }
+  }
+  $('foco').addEventListener('click', e => { e.stopPropagation(); focar(); });
+  $('v').addEventListener('click', e => { const r = $('v').getBoundingClientRect(); focar((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+  async function focoContinuo() { try { const t = window._st && window._st.getVideoTracks()[0]; const m = ((t && t.getCapabilities && t.getCapabilities()) || {}).focusMode || []; if (m.indexOf('continuous') >= 0) await t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { } }
+
   $('trocar').addEventListener('click', async () => {
     if (cams.length < 2) return; camIx = (camIx + 1) % cams.length;
     try { await ligar({ video: { deviceId: { exact: cams[camIx].deviceId }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }); try { localStorage.setItem('cam_dev', cams[camIx].deviceId); } catch (e) { } } catch (e) { msg('Não consegui trocar de câmera.'); }
