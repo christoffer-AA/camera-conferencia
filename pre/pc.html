@@ -122,7 +122,8 @@
 
   // ---------- lista ----------
   async function carregar() {
-    try { L = await api('lista'); } catch (e) { if (/SESSAO|Sessão|expirada/.test(e.message)) return semLogin(); $('tela').innerHTML = '<div class="aviso err">' + esc(e.message) + '</div><button class="btn" onclick="location.reload()">Tentar de novo</button>'; return; }
+    if (!L) { try { const c = JSON.parse(localStorage.getItem('pre_L') || 'null'); if (c && c.pedidos) { L = c; atual ? detalhe() : lista(); } } catch (e) { } }
+    try { L = await api('lista'); try { localStorage.setItem('pre_L', JSON.stringify(L)); } catch (e) { } } catch (e) { if (/SESSAO|Sessão|expirada/.test(e.message)) return semLogin(); $('tela').innerHTML = '<div class="aviso err">' + esc(e.message) + '</div><button class="btn" onclick="location.reload()">Tentar de novo</button>'; return; }
     if (atual) { const o = (L.pedidos || []).find(x => x.id === atual.id); if (o) { atual = o; return detalhe(); } }
     lista();
   }
@@ -291,6 +292,8 @@
     }
     const o = atual; if (L.conferidos[o.id]) { bip('erro'); return msg('Este envio já foi pré-separado. Volte para a lista para bipar outro.', 3500); }
     const p = partes(o), alvo = p.find(x => !itemOk(o, x) && (nrm(cod) === nrm(x.sku) || (x.ean && nrm(cod) === nrm(x.ean)))) || p.find(x => nrm(cod) === nrm(x.sku) || (x.ean && nrm(cod) === nrm(x.ean)));
+    const semCad = !alvo && /^\d{8}$|^\d{12,14}$/.test(cod) ? p.filter(x => !itemOk(o, x) && !x.ean) : [];
+    if (!alvo && semCad.length === 1) { const x = semCad[0]; pv(o, x.k).bip = cod; guardarProva(); api('evento', { envio: o.id, tipo: 'BIPE_EAN_SEM_CADASTRO', sku: x.sku, codigo: cod, obs: 'leitor do computador; EAN não cadastrado na Gestão' }).catch(() => { }); bip('ok'); msg('✓ ' + x.sku + ' conferido (EAN sem cadastro: ' + cod + ')', 2500, true); detalhe(); if (partes(o).every(y => itemOk(o, y)) && !o.revisao) setTimeout(() => { const b = $('concluir'); if (b && !b.disabled) b.click(); }, 400); return; }
     if (!alvo) { api('evento', { envio: o.id, tipo: 'BIPE_DIVERGENTE', sku: '', codigo: cod, obs: 'leitor do computador' }).catch(() => { }); bip('erro'); return msg('✗ Código ' + cod + ' não é de nenhum item deste envio.', 3500); }
     if (itemOk(o, alvo)) { bip('erro'); return msg('SKU ' + alvo.sku + ' já foi bipado.', 2500); }
     pv(o, alvo.k).bip = cod; guardarProva();
