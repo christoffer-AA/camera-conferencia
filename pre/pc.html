@@ -67,7 +67,7 @@
 </style>
 </head>
 <body>
-<div id="leitor"><span>📟 Leitor</span><input id="scan" autocomplete="off" placeholder="Bipe o código de barras do envio, do SKU ou do EAN"></div>
+<div id="leitor"><span>📟 Leitor</span><input id="scan" autocomplete="off" placeholder="Bipe o código de barras — ou digite o SKU e tecle Enter"></div>
 <main id="tela">Carregando…</main>
 <div id="cam">
   <div id="ctopo"></div><div id="cinfo"></div>
@@ -284,6 +284,7 @@
 
   // ---------- leitor USB (teclado) ----------
   const nrm = s => String(s || '').replace(/\s/g, '').replace(/^0+/, '').toUpperCase();
+  let digitado = false;
   function bipe(cod) {
     cod = String(cod || '').trim(); if (!cod || !L) return;
     if (!atual) {
@@ -298,11 +299,16 @@
     if (!alvo) { api('evento', { envio: o.id, tipo: 'BIPE_DIVERGENTE', sku: '', codigo: cod, obs: 'leitor do computador' }).catch(() => { }); bip('erro'); return msg('✗ Código ' + cod + ' não é de nenhum item deste envio.', 3500); }
     if (itemOk(o, alvo)) { bip('erro'); return msg('SKU ' + alvo.sku + ' já foi bipado.', 2500); }
     pv(o, alvo.k).bip = cod; guardarProva();
-    api('evento', { envio: o.id, tipo: 'BIPE_OK', sku: alvo.sku, codigo: cod, obs: 'leitor do computador' }).catch(() => { });
+    api('evento', { envio: o.id, tipo: digitado ? 'SKU_DIGITADO' : 'BIPE_OK', sku: alvo.sku, codigo: cod, obs: digitado ? 'digitado no computador (não bipado)' : 'leitor do computador' }).catch(() => { });
     bip('ok'); msg('✓ ' + alvo.sku + ' conferido', 1500, true); detalhe();
     if (partes(o).every(x => itemOk(o, x)) && !o.revisao) setTimeout(() => { const b = $('concluir'); if (b && !b.disabled) b.click(); }, 400);
   }
-  $('scan').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value; e.target.value = ''; bipe(v); } });
+  let teclas = [];
+  $('scan').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value, t = teclas; e.target.value = ''; teclas = [];
+      const media = t.length > 1 ? (t[t.length - 1] - t[0]) / (t.length - 1) : 999; digitado = media > 60; bipe(v); digitado = false; return; }
+    if (e.key.length === 1) teclas.push(Date.now());
+  });
   setInterval(() => { const a = document.activeElement; if (a !== $('scan') && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) $('scan').focus(); }, 700);
   $('scan').focus();
 
