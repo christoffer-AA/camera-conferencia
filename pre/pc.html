@@ -64,6 +64,7 @@
 .kit{background:#2C2B2B;color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;letter-spacing:.5px;vertical-align:2px}
 #leitor{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;background:#2C2B2B;color:#fff;padding:10px 14px;border-radius:0 0 12px 12px;margin-bottom:10px}#leitor input{flex:1;font-size:18px;padding:10px 12px;border-radius:8px;border:2px solid #9A3334;outline:none}#leitor input:focus{border-color:#fff}
 .item.prox{outline:3px solid #9A3334}
+.fotoPed{width:56px;height:56px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid #eee;flex:0 0 56px;margin-right:10px}.ped{display:flex;align-items:center}.ped .meio{flex:1;min-width:0}.fotoItem{float:right;width:84px;height:84px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #eee;margin-left:10px}
 </style>
 </head>
 <body>
@@ -113,7 +114,7 @@
     (o.lines || []).forEach((l, i) => (l.parts || []).forEach((t, j) => {
       const m = /^([\d.,]+)\s*×\s*(.*?)\s*·\s*([^·]+)$/.exec(t) || [];
       const sku = (m[3] || '').trim();
-      r.push({ k: i + '-' + j, qtd: m[1] || '', nome: m[2] || t, sku: sku, ean: (L.eans || {})[sku] || '', cents: l.cents });
+      r.push({ k: i + '-' + j, qtd: m[1] || '', nome: m[2] || t, sku: sku, ean: (L.eans || {})[sku] || '', cents: l.cents, img: l.img || '' });
     }));
     return r;
   }
@@ -169,6 +170,7 @@
   document.addEventListener('change', e => { if (e.target.id === 'elgin') { try { localStorage.setItem('pre_elgin', e.target.value); } catch (x) { } msg('🖨 Este aparelho imprime em: ' + (e.target.value || 'qualquer Elgin'), 2500, true); } });
   // o produto pode ter mais de um EAN (unidade e embalagem): aceita qualquer um
   function eanBate(eans, cod) { const c = String(cod || '').replace(/\D/g, '').replace(/^0+/, ''); return !!c && String(eans || '').split(/\s+/).some(e => e && e.replace(/^0+/, '') === c); }
+  function fotoDe(o) { const u = (o.lines || []).map(l => l.img).find(Boolean); return u ? '<img class="fotoPed" src="' + esc(u) + '" loading="lazy" alt="">' : '<div class="fotoPed"></div>'; }
   function lista() {
     atual = null;
     const peds = (L.pedidos || []).filter(o => o.date >= (L.hoje || ''));
@@ -191,7 +193,7 @@
       '<div class="chips">' + [['todos', 'Todos'], ['falta', 'A separar'], ['ok', 'Pré-separados'], ['rev', 'Em revisão']].map(f => '<button data-f="' + f[0] + '" class="' + (filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>').join('') + '</div>' +
       (vis.map(o => {
         const p = partes(o), s = situ(o);
-        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '"><div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + (o.lines || []).map(l => l.kit ? '<span class="sku">SKU ' + esc(l.sku) + '</span><small style="color:#606062"> (' + (l.parts || []).map(t => esc((/·\s*([^·]+)$/.exec(t) || [])[1] || '')).join(', ') + ') </small>' : (l.parts || []).map(t => '<span class="sku">SKU ' + esc(((/·\s*([^·]+)$/.exec(t) || [])[1] || l.sku).trim()) + '</span>').join('')).join('') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
+        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '">' + fotoDe(o) + '<div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + (o.lines || []).map(l => l.kit ? '<span class="sku">SKU ' + esc(l.sku) + '</span><small style="color:#606062"> (' + (l.parts || []).map(t => esc((/·\s*([^·]+)$/.exec(t) || [])[1] || '')).join(', ') + ') </small>' : (l.parts || []).map(t => '<span class="sku">SKU ' + esc(((/·\s*([^·]+)$/.exec(t) || [])[1] || l.sku).trim()) + '</span>').join('')).join('') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
       }).join('') || '<div class="card">Nenhum envio aqui.</div>');
   }
   function eKit(o) { return ((o.lines || []).some(l => l.kit || (l.parts || []).length > 1) || /\bkit\b/i.test(o.name || '') || (o.lines || []).some(l => /\bkit\b/i.test(l.name || l.title || ''))) ? 1 : 0; }
@@ -221,12 +223,12 @@
       (o.revisao ? '<div class="aviso" style="margin-top:10px">Em revisão: ' + esc(o.revisao) + '. A conferência fica bloqueada até corrigir o cadastro.</div>' : '') +
       (conf ? '<div class="aviso" style="margin-top:10px;background:#e3f3e6;border-color:#2e7d32">✓ Pré-separado por <b>' + esc(conf.operador) + '</b> em ' + quando(conf.data) + '</div>' : '') + '</div>' +
       p.map((x, i) => { const q = (prova[o.id] || {})[x.k] || {}, ok = conf || itemOk(o, x);
-        return '<div class="item ' + (ok ? 'feito' : '') + '"><div class="nome">' + esc(x.nome) + '</div><div><span class="skuG">SKU ' + esc(x.sku) + '</span><span class="qtd">× ' + esc(x.qtd) + '</span></div>' +
+        return '<div class="item ' + (ok ? 'feito' : '') + '">' + (x.img ? '<img class="fotoItem" src="' + esc(x.img) + '" loading="lazy" alt="">' : '') + '<div class="nome">' + esc(x.nome) + '</div><div><span class="skuG">SKU ' + esc(x.sku) + '</span><span class="qtd">× ' + esc(x.qtd) + '</span></div>' +
           '<div class="prov">' + (x.ean ? 'EAN esperado: <b>' + esc(x.ean) + '</b> · ' : '') + (conf ? '<span class="ok-t">✓ conferido</span>' : q.bip ? '<span class="ok-t">✓ bipado ' + esc(q.bip) + '</span>' : q.lido ? '<span class="err-t">✗ lido ' + esc(q.lido) + ' (não confere)</span>' : 'ainda não bipado') + (q.foto ? ' · <span class="ok-t">📷 foto do código salva</span>' : '') + '</div>' +
           '' + '</div>'; }).join('') +
       '<div class="card">' + (conf ? '' :
         '<button class="btn full ok" id="concluir" ' + (!tudo || o.revisao ? 'disabled' : '') + '>✓ Concluir pré-separação</button>') +
-        (conf && S && S.gestor ? '<button class="btn full sec2" id="reabrir">↺ Reabrir pré-separação (gestor)</button>' : '') + '<button class="btn full sec2" id="imprimir" ' + (!conf ? 'disabled' : '') + '>🖨 ' + (imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? 'Reimprimir etiqueta' : 'Imprimir na Elgin') + '</button><div id="sit" style="font-size:13px;color:#606062;margin-top:6px">' + (imp ? 'Etiqueta: ' + esc({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin', uncertain: 'sem confirmação' }[imp.state] || imp.state) : '') + '</div></div>' +
+        (conf && S && S.gestor ? '<button class="btn full sec2" id="reabrir">↺ Reabrir pré-separação (gestor)</button>' : '') + '<div style="margin:8px 0;font-size:14px">🖨 ' + seletorElgin() + '</div><button class="btn full sec2" id="imprimir" ' + (!conf ? 'disabled' : '') + '>🖨 ' + (imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? 'Reimprimir etiqueta' : 'Imprimir na Elgin') + '</button><div id="sit" style="font-size:13px;color:#606062;margin-top:6px">' + (imp ? 'Etiqueta: ' + esc({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin', uncertain: 'sem confirmação' }[imp.state] || imp.state) : '') + '</div></div>' +
       '<div class="card"><b>Histórico (quem fez e quando)</b><div id="hist">Carregando…</div></div>';
     api('historico', { envio: o.id }).then(r => { const h = $('hist'); if (!h) return; h.innerHTML = (r.linhas || []).map(l => '<div class="hist">' + esc(l.quando) + ' · <b>' + esc(l.operador) + '</b> · ' + esc(l.evento) + (l.sku ? ' · SKU ' + esc(l.sku) : '') + (l.codigo ? ' · lido ' + esc(l.codigo) : '') + (l.foto ? ' · <a href="' + esc(l.foto) + '" target="_blank">foto</a>' : '') + (l.obs ? ' · ' + esc(l.obs) : '') + '</div>').join('') || '<div class="hist">Nada registrado ainda.</div>'; }).catch(e => { const h = $('hist'); if (h) h.textContent = e.message; });
   }
@@ -235,7 +237,7 @@
     if (e.target.id === 'fprod') return abrirCam('PRODUTO', null);
     if (e.target.id === 'concluir') {
       const o = atual, f = (prova[o.id] || {}).produto; e.target.disabled = true; e.target.textContent = 'Enviando…';
-      try { await post({ api: 'concluir', envio: o.id, assinatura: o.assinatura, origem: 'pc' }); bip('ok'); msg('✓ Pré-separação concluída. Imprimindo a etiqueta…', 3000, true); delete prova[o.id]; guardarProva(); L.conferidos[o.id] = { operador: L.operador, data: Date.now() }; detalhe(); imprimirJa(o); carregar(); }
+      try { const rc = await post({ imprimir: true, destino: minhaElgin(), api: 'concluir', envio: o.id, assinatura: o.assinatura, origem: 'pc' }); bip('ok'); msg('✓ Pré-separação concluída. Imprimindo a etiqueta…', 3000, true); delete prova[o.id]; guardarProva(); L.conferidos[o.id] = { operador: L.operador, data: Date.now() }; detalhe(); if (rc && rc.job) { L.impressoes[o.id] = rc.job; msg('🖨 Etiqueta na fila da Elgin.', 2500, true); acompanhar(o.id); } else imprimirJa(o); carregar(); }
       catch (er) { bip('erro'); msg(er.message, 5000); detalhe(); }
     }
     if (e.target.id === 'reabrir') {
