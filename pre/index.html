@@ -98,7 +98,7 @@
   async function post(obj) {
     const uid = Date.now() + '_' + Math.random().toString(36).slice(2);
     await fetch(API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ tk: S.token, uid: uid }, obj)) });
-    for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, i < 3 ? 1200 : 2500)); const r = await api('resultado', { uid: uid }).catch(() => ({ pendente: true })); if (!r.pendente) { if (r.erro) throw new Error(r.erro); return r; } }
+    for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, i < 6 ? 700 : 1500)); const r = await api('resultado', { uid: uid }).catch(() => ({ pendente: true })); if (!r.pendente) { if (r.erro) throw new Error(r.erro); return r; } }
     throw new Error('O servidor não confirmou. Confira o histórico antes de repetir.');
   }
   function msg(t, ms, bom) { const m = $('msg'); m.textContent = t; m.className = bom ? 'bom' : ''; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', ms || 2500); }
@@ -185,7 +185,7 @@
     if (e.target.id === 'fprod') return abrirCam('PRODUTO', null);
     if (e.target.id === 'concluir') {
       const o = atual, f = (prova[o.id] || {}).produto; e.target.disabled = true; e.target.textContent = 'Enviando…';
-      try { await post({ api: 'concluir', envio: o.id, assinatura: o.assinatura, dataUrl: f }); bip('ok'); msg('✓ Pré-separação concluída. Agora imprima a etiqueta.', 3000, true); delete prova[o.id]; guardarProva(); await carregar(); }
+      try { await post({ api: 'concluir', envio: o.id, assinatura: o.assinatura, dataUrl: f }); bip('ok'); msg('✓ Pré-separação concluída. Imprimindo a etiqueta…', 3000, true); delete prova[o.id]; guardarProva(); L.conferidos[o.id] = { operador: L.operador, data: Date.now() }; detalhe(); imprimirJa(o); carregar(); }
       catch (er) { bip('erro'); msg(er.message, 5000); detalhe(); }
     }
     if (e.target.id === 'reabrir') {
@@ -204,6 +204,7 @@
       detalhe();
     }
   });
+  async function imprimirJa(o) { try { const j = await api('imprimir', { envio: o.id, anterior: '' }); L.impressoes[o.id] = j; msg('🖨 Etiqueta na fila da Elgin.', 2500, true); acompanhar(o.id); } catch (er) { msg(er.message, 4000); } if (atual && atual.id === o.id) detalhe(); }
   async function acompanhar(id) { for (let i = 0; i < 12; i++) { await new Promise(r => setTimeout(r, 5000)); if (!atual || atual.id !== id) return; try { const r = await api('situacao', { envio: id }); if (r.job) { L.impressoes[id] = r.job; const s = $('sit'); if (s) s.textContent = 'Etiqueta: ' + ({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin ✓', uncertain: 'sem confirmação: confira a impressora' }[r.job.state] || r.job.state); if (r.job.state === 'sent' || r.job.state === 'uncertain') return; } } catch (e) { } } }
 
   // ---------- câmera (mesmo padrão da conferência) ----------
