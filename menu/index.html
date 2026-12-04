@@ -120,7 +120,7 @@
   // ---------- telas ----------
   function HOME() {
     const h = [
-      { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', u: '../pre/' },
+      { id: 'pre', t: 'Pré-separação', d: 'Pedidos ML por data de coleta', sub: 'pre' },
       { id: 'rec', t: 'Recebimento', d: 'NF do fornecedor e conferência cega', u: EST + '?modulo=recebimento' },
       { id: 'alo', t: 'Alocação', d: 'Guardar volume na vaga pelo QR', u: EST + '?modulo=alocacao' },
       { id: 'mapa', t: 'Mapa 2D / 3D', d: 'As 332 vagas do galpão', u: EST + '?modulo=mapa' },
@@ -132,6 +132,10 @@
     return h;
   }
   const SUB = {
+    pre: { t: 'Pré-separação', d: 'Escolha onde vai separar', itens: [
+      { id: 'cam', t: 'Tablet ou celular', d: 'Câmera: bipa o SKU/EAN, fotos do EAN e foto final', u: '../pre/', dest: 1 },
+      { id: 'lista', t: 'Computador com leitor', d: 'Só bipando com o leitor de código de barras, sem foto', u: '../pre/pc.html' }
+    ] },
     conf: { t: 'Conferência expedição', d: 'Escolha como vai conferir', itens: [
       { id: 'cam', t: 'Câmera · Bipe a DANFE', d: 'Conferir bipando a DANFE e os produtos', u: '../', dest: 1 },
       { id: 'lista', t: 'App de conferência', d: 'Lista de NFs, itens para separar e gestor', u: CONF },
