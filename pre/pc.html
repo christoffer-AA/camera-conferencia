@@ -121,9 +121,24 @@
   const ST = { '': 'A separar', ok: 'Pré-separado', imp: 'Etiqueta impressa', rev: 'Em revisão' };
 
   // ---------- lista ----------
+  // EAN que falta é buscado no Tiny em segundo plano (12 por vez), sem travar a lista
+  let enchendo = false;
+  async function encherEans() {
+    if (enchendo || !L) return; enchendo = true;
+    try {
+      for (let i = 0; i < 8; i++) {
+        const falta = (L.pedidos || []).some(o => partes(o).some(x => !x.ean)); if (!falta) break;
+        const r = await api('eans'); const ant = Object.keys(L.eans || {}).length;
+        L.eans = Object.assign(L.eans || {}, r.eans || {}); if (Object.keys(L.eans).length === ant) break;
+        try { localStorage.setItem('pre_L', JSON.stringify(L)); } catch (e) { }
+        if (atual) detalhe();
+      }
+    } catch (e) { }
+    enchendo = false;
+  }
   async function carregar() {
     if (!L) { try { const c = JSON.parse(localStorage.getItem('pre_L') || 'null'); if (c && c.pedidos) { L = c; atual ? detalhe() : lista(); } } catch (e) { } }
-    try { L = await api('lista'); try { localStorage.setItem('pre_L', JSON.stringify(L)); } catch (e) { } } catch (e) { if (/SESSAO|Sessão|expirada/.test(e.message)) return semLogin(); $('tela').innerHTML = '<div class="aviso err">' + esc(e.message) + '</div><button class="btn" onclick="location.reload()">Tentar de novo</button>'; return; }
+    try { L = await api('lista'); try { localStorage.setItem('pre_L', JSON.stringify(L)); } catch (e) { } setTimeout(encherEans, 300); } catch (e) { if (/SESSAO|Sessão|expirada/.test(e.message)) return semLogin(); $('tela').innerHTML = '<div class="aviso err">' + esc(e.message) + '</div><button class="btn" onclick="location.reload()">Tentar de novo</button>'; return; }
     if (atual) { const o = (L.pedidos || []).find(x => x.id === atual.id); if (o) { atual = o; return detalhe(); } }
     lista();
   }
