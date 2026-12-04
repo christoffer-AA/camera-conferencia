@@ -113,7 +113,7 @@
     const n = document.getElementById('lnome').value, s = document.getElementById('lsenha').value, er = document.getElementById('lerro');
     if (!n || !s) { er.textContent = 'Escolha seu nome e digite a senha.'; return; }
     er.textContent = 'Entrando…';
-    try { const r = await api('login', { nome: n, senha: s }); localStorage.setItem('op_ult', n); guardar({ token: r.token, nome: r.nome, gestor: r.gestor, modulos: r.modulos }); limparQuadros(); iniciar(); }
+    try { const r = await api('login', { nome: n, senha: s }); localStorage.setItem('op_ult', n); guardar({ token: r.token, nome: r.nome, gestor: r.gestor, modulos: r.modulos }); try { sessionStorage.setItem('op_ok', '1'); } catch (e) { } limparQuadros(); iniciar(); }
     catch (e) { er.textContent = e.message; }
   }
   function sair() { guardar(null); limparQuadros(); telaLogin(); }
@@ -241,6 +241,8 @@
     api('sessao', { tk: S.token }).then(r => { guardar(Object.assign({}, S, { nome: r.nome, gestor: r.gestor, modulos: r.modulos })); if (!document.getElementById('app').classList.contains('on') && !(history.state && history.state.s)) home(); })
       .catch(e => { if (/SESSAO_INVALIDA/.test(e.message)) { guardar(null); telaLogin('Sua sessão expirou. Entre de novo.'); } });
   }
+  // senha toda vez que o app é aberto (nova aba, app instalado reaberto, navegador fechado)
+  try { if (!sessionStorage.getItem('op_ok')) guardar(null); } catch (e) { }
   S && S.token ? iniciar() : telaLogin();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>

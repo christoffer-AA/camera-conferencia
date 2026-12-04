@@ -95,10 +95,10 @@
       sc.src = API + '?' + q.toString(); document.head.appendChild(sc);
     });
   }
-  async function post(obj) {
+  async function post(obj, longo) {
     const uid = Date.now() + '_' + Math.random().toString(36).slice(2);
     await fetch(API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ tk: S.token, uid: uid }, obj)) });
-    for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, i < 6 ? 700 : 1500)); const r = await api('resultado', { uid: uid }).catch(() => ({ pendente: true })); if (!r.pendente) { if (r.erro) throw new Error(r.erro); return r; } }
+    for (let i = 0; i < (longo ? 120 : 40); i++) { await new Promise(r => setTimeout(r, i < 6 ? 700 : 1500)); const r = await api('resultado', { uid: uid }).catch(() => ({ pendente: true })); if (!r.pendente) { if (r.erro) throw new Error(r.erro); return r; } }
     throw new Error('O servidor não confirmou. Confira o histórico antes de repetir.');
   }
   function msg(t, ms, bom) { const m = $('msg'); m.textContent = t; m.className = bom ? 'bom' : ''; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', ms || 2500); }
@@ -124,7 +124,23 @@
     if (atual) { const o = (L.pedidos || []).find(x => x.id === atual.id); if (o) { atual = o; return detalhe(); } }
     lista();
   }
-  function semLogin() { $('tela').innerHTML = '<div class="aviso err">Entre pelo app <b>Araucária Operações</b> com seu nome e senha.</div>'; }
+  function semLogin() { $('tela').innerHTML = '<div class="aviso err">Entre pelo app <b>Araucária Operações</b> com seu nome e senha.</div><a class="btn" href="../menu/" target="_top">Ir para o login</a>'; }
+  function gestao(doDia) {
+    const C = L.conferidos || {}, I = L.impressoes || {}, ops = {};
+    doDia.forEach(o => { const c = C[o.id]; if (c) { const k = c.operador || '?'; ops[k] = ops[k] || { n: 0, ult: 0 }; ops[k].n++; ops[k].ult = Math.max(ops[k].ult, Number(c.data) || 0); } });
+    const semEtq = doDia.filter(o => C[o.id] && !(I[o.id] && ['sent', 'claimed'].indexOf(I[o.id].state) >= 0));
+    const incertas = doDia.filter(o => I[o.id] && I[o.id].state === 'uncertain');
+    const rev = doDia.filter(o => o.revisao);
+    const tot = doDia.length, feitos = doDia.filter(o => C[o.id]).length, pct = tot ? Math.round(feitos * 100 / tot) : 0;
+    const linha = (o, t) => '<div class="hist" data-o="' + esc(o.id) + '" style="cursor:pointer">Envio <b>' + esc(o.id) + '</b> · ' + esc(o.company) + ' · ' + t + '</div>';
+    return '<details class="card" open><summary><b>Gestão do dia ' + dataBr(dataSel) + '</b> · ' + feitos + '/' + tot + ' pré-separados (' + pct + '%)</summary>' +
+      '<div style="height:8px;background:#eee;border-radius:6px;margin:10px 0"><div style="height:8px;width:' + pct + '%;background:#2e7d32;border-radius:6px"></div></div>' +
+      '<div class="sec">Por operador</div>' + (Object.keys(ops).sort((a, b) => ops[b].n - ops[a].n).map(k => '<div class="hist"><b>' + esc(k) + '</b> · ' + ops[k].n + ' envio(s) · último ' + quando(ops[k].ult) + '</div>').join('') || '<div class="hist">Ninguém pré-separou ainda.</div>') +
+      '<div class="sec">Pré-separados sem etiqueta impressa (' + semEtq.length + ')</div>' + (semEtq.map(o => linha(o, 'por ' + esc(C[o.id].operador))).join('') || '<div class="hist">Nenhum.</div>') +
+      (incertas.length ? '<div class="sec">Impressão sem confirmação (' + incertas.length + ')</div>' + incertas.map(o => linha(o, 'confira se a etiqueta saiu')).join('') : '') +
+      '<div class="sec">Em revisão de cadastro (' + rev.length + ')</div>' + (rev.map(o => linha(o, esc(o.revisao))).join('') || '<div class="hist">Nenhum.</div>') +
+      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' + (L.registroUrl ? '<a class="btn sec2" href="' + esc(L.registroUrl) + '" target="_blank">📋 Registro completo (quem fez e quando)</a>' : '') + '</div></details>';
+  }
   function lista() {
     atual = null;
     const peds = (L.pedidos || []).filter(o => o.date >= (L.hoje || ''));
@@ -142,7 +158,8 @@
       (ruins.length ? '<div class="aviso">⚠ Lista de ' + ruins.map(c => esc(c.empresa)).join(' e ') + ' não atualizou na última rodada: mostrando a lista anterior.</div>' : '') +
       '<div class="aviso" style="background:#fff;border-color:' + (vivo ? '#2e7d32' : '#9A3334') + '">🖨 Elgin: <b>' + (vivo ? 'ligada' : 'desligada') + '</b> · Lista de ' + quando(L.atualizado) + ' · Você: <b>' + esc(L.operador) + '</b></div>' +
       '<div class="sec">Data de coleta</div><div class="chips">' + datas.map(d => '<button data-d="' + d + '" class="' + (d === dataSel ? 'on' : '') + '">' + dataBr(d) + ' (' + peds.filter(o => o.date === d).length + ')</button>').join('') + '</div>' +
-      '<div class="busca"><input id="busca" placeholder="Envio, produto ou SKU" value="' + esc(busca) + '"><button class="btn sec2" id="recarregar">↻</button></div>' +
+      '<div class="busca"><input id="busca" placeholder="Envio, produto ou SKU" value="' + esc(busca) + '"><button class="btn sec2" id="recarregar" title="Atualizar a lista">↻ Atualizar</button><button class="btn" id="buscarml" title="Puxar os pedidos do Mercado Livre agora">⤓ Buscar no ML</button></div>' +
+      (S && S.gestor ? gestao(doDia) : '') +
       '<div class="chips">' + [['todos', 'Todos'], ['falta', 'A separar'], ['ok', 'Pré-separados'], ['rev', 'Em revisão']].map(f => '<button data-f="' + f[0] + '" class="' + (filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>').join('') + '</div>' +
       (vis.map(o => {
         const p = partes(o), s = situ(o);
@@ -150,10 +167,16 @@
       }).join('') || '<div class="card">Nenhum envio aqui.</div>');
   }
   function eKit(o) { return ((o.lines || []).some(l => l.kit || (l.parts || []).length > 1) || /\bkit\b/i.test(o.name || '') || (o.lines || []).some(l => /\bkit\b/i.test(l.name || l.title || ''))) ? 1 : 0; }
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const d = e.target.closest('[data-d]'); if (d) { dataSel = d.dataset.d; return lista(); }
     const f = e.target.closest('[data-f]'); if (f) { filtro = f.dataset.f; return lista(); }
     const o = e.target.closest('[data-o]'); if (o) { atual = L.pedidos.find(x => x.id === o.dataset.o); history.pushState({ d: 1 }, ''); return detalhe(); }
+    if (e.target.id === 'buscarml') {
+      const b = e.target; b.disabled = true; b.textContent = 'Buscando no ML… (até 1 min)';
+      try { const r = await post({ api: 'buscarML' }, true); bip('ok'); msg(r.msg || '✓ Pedidos do ML atualizados', 3500, true); await carregar(); }
+      catch (er) { bip('erro'); msg(er.message, 5000); b.disabled = false; b.textContent = '⤓ Buscar no ML'; }
+      return;
+    }
     if (e.target.id === 'recarregar') { $('tela').insertAdjacentHTML('afterbegin', '<div class="aviso">Atualizando…</div>'); return carregar(); }
   });
   document.addEventListener('input', e => { if (e.target.id === 'busca') { busca = e.target.value; clearTimeout(lista.t); lista.t = setTimeout(() => { lista(); const b = $('busca'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }, 350); } });
@@ -169,6 +192,7 @@
       '<div class="card" style="margin-top:10px"><div class="topo"><div><span class="emp">' + esc(o.company) + '</span><b>Envio ' + esc(o.id) + '</b><div style="font-size:13px;color:#606062;margin-top:4px">' + esc(o.client) + ' · Coleta ' + dataBr(o.date) + '</div></div><span class="st ' + situ(o) + '">' + ST[situ(o)] + '</span></div>' +
       (o.revisao ? '<div class="aviso" style="margin-top:10px">Em revisão: ' + esc(o.revisao) + '. A conferência fica bloqueada até corrigir o cadastro.</div>' : '') +
       (conf ? '<div class="aviso" style="margin-top:10px;background:#e3f3e6;border-color:#2e7d32">✓ Pré-separado por <b>' + esc(conf.operador) + '</b> em ' + quando(conf.data) + '</div>' : '') + '</div>' +
+      (!conf && !o.revisao && !tudo ? '<button class="btn full" id="camtudo" style="margin:10px 0">📷 Conferir com a câmera (bipa um item atrás do outro)</button>' : '') +
       p.map((x, i) => { const q = (prova[o.id] || {})[x.k] || {}, ok = conf || itemOk(o, x);
         return '<div class="item ' + (ok ? 'feito' : '') + '"><div class="nome">' + esc(x.nome) + '</div><div><span class="skuG">SKU ' + esc(x.sku) + '</span><span class="qtd">× ' + esc(x.qtd) + '</span></div>' +
           '<div class="prov">' + (x.ean ? 'EAN esperado: <b>' + esc(x.ean) + '</b> · ' : '') + (conf ? '<span class="ok-t">✓ conferido</span>' : q.bip ? '<span class="ok-t">✓ bipado ' + esc(q.bip) + '</span>' : q.lido ? '<span class="err-t">✗ lido ' + esc(q.lido) + ' (não confere)</span>' : 'ainda não bipado') + (q.foto ? ' · <span class="ok-t">📷 foto do código salva</span>' : '') + '</div>' +
@@ -182,6 +206,7 @@
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-bip]'); if (b) return abrirCam('ITEM', partes(atual)[+b.dataset.bip]);
+    if (e.target.id === 'camtudo') { const x = partes(atual).find(y => !itemOk(atual, y)); if (x) return abrirCam('ITEM', x); }
     if (e.target.id === 'fprod') return abrirCam('PRODUTO', null);
     if (e.target.id === 'concluir') {
       const o = atual, f = (prova[o.id] || {}).produto; e.target.disabled = true; e.target.textContent = 'Enviando…';
@@ -228,11 +253,21 @@
   function tratar(cod) {
     if (modo !== 'ITEM' || !cod) return;
     const t = Date.now(); if (cod === ultimo && t - ultimoT < 2500) return; ultimo = cod; ultimoT = t;
-    const q = pv(atual, alvoItem.k), semCad = !alvoItem.ean && /^\d{8}$|^\d{12,14}$/.test(cod), bate = norm(cod) === norm(alvoItem.sku) || (alvoItem.ean && norm(cod) === norm(alvoItem.ean)) || semCad;
-    api('evento', { envio: atual.id, tipo: bate ? (semCad && norm(cod) !== norm(alvoItem.sku) ? 'BIPE_EAN_SEM_CADASTRO' : 'BIPE_OK') : 'BIPE_DIVERGENTE', sku: alvoItem.sku, codigo: cod }).catch(() => { });
-    if (bate) { q.bip = cod; bip('ok'); msg('✓ ' + alvoItem.sku + ' conferido', 1800, true); capturar('EAN', cod); }
-    else { q.lido = cod; bip('erro'); msg('✗ Código ' + cod + ' não é do SKU ' + alvoItem.sku, 3000); }
-    guardarProva(); topoCam();
+    const pend = partes(atual).filter(x => !itemOk(atual, x));
+    let alvo = pend.find(x => norm(cod) === norm(x.sku) || (x.ean && norm(cod) === norm(x.ean))), semCad = false;
+    if (!alvo && alvoItem && !alvoItem.ean && !itemOk(atual, alvoItem) && /^\d{8}$|^\d{12,14}$/.test(cod)) { alvo = alvoItem; semCad = true; }
+    if (!alvo) {
+      const q = pv(atual, alvoItem.k); q.lido = cod;
+      api('evento', { envio: atual.id, tipo: 'BIPE_DIVERGENTE', sku: alvoItem.sku, codigo: cod }).catch(() => { });
+      bip('erro'); msg('✗ Código ' + cod + ' não é de nenhum item pendente deste envio', 3000); guardarProva(); topoCam(); return;
+    }
+    alvoItem = alvo; const q = pv(atual, alvo.k); q.bip = cod;
+    api('evento', { envio: atual.id, tipo: semCad ? 'BIPE_EAN_SEM_CADASTRO' : 'BIPE_OK', sku: alvo.sku, codigo: cod }).catch(() => { });
+    capturar('EAN', cod); guardarProva(); bip('ok');
+    const prox = partes(atual).find(x => !itemOk(atual, x));
+    if (prox) { alvoItem = prox; msg('✓ ' + alvo.sku + ' conferido · agora SKU ' + prox.sku, 2200, true); }
+    else { modo = 'PRODUTO'; msg('✓ Todos os itens conferidos · tire a foto final do produto', 3000, true); }
+    topoCam();
   }
   function marca(c, l1) {
     const x = c.getContext('2d'), w = c.width, h = c.height, fs = Math.max(16, Math.round(w / 42)), pad = Math.round(fs * .6), bh = fs * 2 + pad * 3;
@@ -280,7 +315,8 @@
   }
   $('trocar').addEventListener('click', async () => { if (cams.length < 2) return; camIx = (camIx + 1) % cams.length; try { await ligar({ video: { deviceId: { exact: cams[camIx].deviceId }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }); localStorage.setItem('cam_dev', cams[camIx].deviceId); } catch (e) { msg('Não consegui trocar a câmera.', 2500); } });
 
-  if (!S || !S.token) semLogin(); else carregar();
+  let aberto = false; try { aberto = !!sessionStorage.getItem('op_ok'); } catch (e) { aberto = true; }
+  if (!S || !S.token || !aberto) semLogin(); else carregar();
   setInterval(() => { if (!atual && !modo && !document.hidden && S && S.token) carregar(); }, 120000);
 })();
 </script>
