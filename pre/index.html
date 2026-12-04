@@ -168,6 +168,8 @@
     return 'Imprimir em <select id="elgin" style="font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid #ccc">' + ops.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === atual0 ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select> ·';
   }
   document.addEventListener('change', e => { if (e.target.id === 'elgin') { try { localStorage.setItem('pre_elgin', e.target.value); } catch (x) { } msg('🖨 Este aparelho imprime em: ' + (e.target.value || 'qualquer Elgin'), 2500, true); } });
+  // o produto pode ter mais de um EAN (unidade e embalagem): aceita qualquer um
+  function eanBate(eans, cod) { const c = String(cod || '').replace(/\D/g, '').replace(/^0+/, ''); return !!c && String(eans || '').split(/\s+/).some(e => e && e.replace(/^0+/, '') === c); }
   function lista() {
     atual = null;
     const peds = (L.pedidos || []).filter(o => o.date >= (L.hoje || ''));
@@ -281,7 +283,7 @@
     if (modo !== 'ITEM' || !cod) return;
     const t = Date.now(); if (cod === ultimo && t - ultimoT < 2500) return; ultimo = cod; ultimoT = t;
     const pend = partes(atual).filter(x => !itemOk(atual, x));
-    let alvo = pend.find(x => norm(cod) === norm(x.sku) || (x.ean && norm(cod) === norm(x.ean))), semCad = false;
+    let alvo = pend.find(x => norm(cod) === norm(x.sku) || eanBate(x.ean, cod)), semCad = false;
     if (!alvo && alvoItem && !alvoItem.ean && !itemOk(atual, alvoItem) && /^\d{8}$|^\d{12,14}$/.test(cod)) { alvo = alvoItem; semCad = true; }
     if (!alvo) {
       const q = pv(atual, alvoItem.k); q.lido = cod;
