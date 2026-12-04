@@ -73,6 +73,10 @@
 </div>
 <div id="msg"></div>
 <script>
+  // No computador (mouse, sem tela de toque) abre direto a tela do leitor: só bipar, sem foto.
+  try { if (matchMedia('(pointer: fine)').matches && !matchMedia('(any-pointer: coarse)').matches && !/[?&]tablet/.test(location.search)) location.replace('pc.html' + location.search); } catch (e) { }
+</script>
+<script>
 (() => {
   const API = 'https://script.google.com/macros/s/AKfycbyRczjjjkLENiNhWH8gpr8cotLFYlubKilbNLno4Z5722-Tyf6OGeT2a04TbkJfNCVSmw/exec';
   const $ = id => document.getElementById(id);
