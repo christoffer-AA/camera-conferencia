@@ -159,6 +159,14 @@
       '<div class="sec">Em revisão de cadastro (' + rev.length + ')</div>' + (rev.map(o => linha(o, esc(o.revisao))).join('') || '<div class="hist">Nenhum.</div>') +
       '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' + (L.registroUrl ? '<a class="btn sec2" href="' + esc(L.registroUrl) + '" target="_blank">📋 Registro completo (quem fez e quando)</a>' : '') + '</div></details>';
   }
+  // cada aparelho escolhe em qual Elgin imprime (fica guardado neste aparelho)
+  function minhaElgin() { try { return localStorage.getItem('pre_elgin') || ''; } catch (e) { return ''; } }
+  function seletorElgin() {
+    const vivas = Object.keys(L.estacoes || {}).filter(k => Date.now() - L.estacoes[k] < 5 * 60000).sort(), atual0 = minhaElgin();
+    const ops = [['', 'Qualquer Elgin']].concat(vivas.map(k => [k, k])); if (atual0 && vivas.indexOf(atual0) < 0) ops.push([atual0, atual0 + ' (desligada)']);
+    return 'Imprimir em <select id="elgin" style="font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid #ccc">' + ops.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === atual0 ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select> ·';
+  }
+  document.addEventListener('change', e => { if (e.target.id === 'elgin') { try { localStorage.setItem('pre_elgin', e.target.value); } catch (x) { } msg('🖨 Este aparelho imprime em: ' + (e.target.value || 'qualquer Elgin'), 2500, true); } });
   function lista() {
     atual = null;
     const peds = (L.pedidos || []).filter(o => o.date >= (L.hoje || ''));
@@ -174,7 +182,7 @@
     $('tela').innerHTML =
       '<div class="stats"><div class="stat"><b>' + n('') + '</b><small>A separar</small></div><div class="stat"><b style="color:#2e7d32">' + (n('ok') + n('imp')) + '</b><small>Pré-separados</small></div><div class="stat"><b style="color:#1b4e8f">' + n('imp') + '</b><small>Impressos</small></div><div class="stat"><b style="color:#c88a2d">' + n('rev') + '</b><small>Em revisão</small></div></div>' +
       (ruins.length ? '<div class="aviso">⚠ Lista de ' + ruins.map(c => esc(c.empresa)).join(' e ') + ' não atualizou na última rodada: mostrando a lista anterior.</div>' : '') +
-      '<div class="aviso" style="background:#fff;border-color:' + (vivo ? '#2e7d32' : '#9A3334') + '">🖨 Elgin: <b>' + (vivo ? 'ligada' : 'desligada') + '</b> · Lista de ' + quando(L.atualizado) + ' · Você: <b>' + esc(L.operador) + '</b></div>' +
+      '<div class="aviso" style="background:#fff;border-color:' + (vivo ? '#2e7d32' : '#9A3334') + '">🖨 ' + seletorElgin() + ' <b>' + (vivo ? 'ligada' : 'desligada') + '</b> · Lista de ' + quando(L.atualizado) + ' · Você: <b>' + esc(L.operador) + '</b></div>' +
       '<div class="sec">Data de coleta</div><div class="chips">' + datas.map(d => '<button data-d="' + d + '" class="' + (d === dataSel ? 'on' : '') + '">' + dataBr(d) + ' (' + peds.filter(o => o.date === d).length + ')</button>').join('') + '</div>' +
       '<div class="busca"><input id="busca" placeholder="Envio, produto ou SKU" value="' + esc(busca) + '"><button class="btn sec2" id="recarregar" title="Atualizar a lista">↻ Atualizar</button><button class="btn" id="buscarml" title="Puxar os pedidos do Mercado Livre agora">⤓ Buscar no ML</button></div>' +
       (S && S.gestor ? gestao(doDia) : '') +
@@ -239,12 +247,12 @@
       const o = atual, imp = L.impressoes[o.id];
       if (imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 && !confirm('Imprimir outra via? Confira se a etiqueta já saiu.')) return;
       e.target.disabled = true;
-      try { const j = await api('imprimir', { envio: o.id, anterior: imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? (imp.id || '') : '' }); L.impressoes[o.id] = j; msg('🖨 Etiqueta na fila da Elgin.', 2500, true); acompanhar(o.id); }
+      try { const j = await api('imprimir', { destino: minhaElgin(), envio: o.id, anterior: imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? (imp.id || '') : '' }); L.impressoes[o.id] = j; msg('🖨 Etiqueta na fila da Elgin.', 2500, true); acompanhar(o.id); }
       catch (er) { msg(er.message, 4000); }
       detalhe();
     }
   });
-  async function imprimirJa(o) { try { const j = await api('imprimir', { envio: o.id, anterior: '' }); L.impressoes[o.id] = j; msg('🖨 Etiqueta na fila da Elgin.', 2500, true); acompanhar(o.id); } catch (er) { msg(er.message, 4000); } if (atual && atual.id === o.id) detalhe(); }
+  async function imprimirJa(o) { try { const j = await api('imprimir', { destino: minhaElgin(), envio: o.id, anterior: '' }); L.impressoes[o.id] = j; msg('🖨 Etiqueta na fila da Elgin.', 2500, true); acompanhar(o.id); } catch (er) { msg(er.message, 4000); } if (atual && atual.id === o.id) detalhe(); }
   async function acompanhar(id) { for (let i = 0; i < 12; i++) { await new Promise(r => setTimeout(r, 5000)); if (!atual || atual.id !== id) return; try { const r = await api('situacao', { envio: id }); if (r.job) { L.impressoes[id] = r.job; const s = $('sit'); if (s) s.textContent = 'Etiqueta: ' + ({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin ✓', uncertain: 'sem confirmação: confira a impressora' }[r.job.state] || r.job.state); if (r.job.state === 'sent' || r.job.state === 'uncertain') return; } } catch (e) { } } }
 
   // ---------- câmera (mesmo padrão da conferência) ----------
