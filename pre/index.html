@@ -91,6 +91,7 @@
       function fim() { clearTimeout(t); delete window[cb]; sc.remove(); }
       window[cb] = r => { fim(); r && r.erro ? fail(new Error(r.erro)) : ok(r); };
       sc.onerror = () => { fim(); fail(new Error('Sem conexão.')); };
+      sc.onload = () => setTimeout(() => { if (window[cb]) { fim(); fail(new Error('O servidor respondeu com erro. Tente de novo.')); } }, 80);
       sc.src = API + '?' + q.toString(); document.head.appendChild(sc);
     });
   }
@@ -144,7 +145,7 @@
       '<div class="chips">' + [['todos', 'Todos'], ['falta', 'A separar'], ['ok', 'Pré-separados'], ['rev', 'Em revisão']].map(f => '<button data-f="' + f[0] + '" class="' + (filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>').join('') + '</div>' +
       (vis.map(o => {
         const p = partes(o), s = situ(o);
-        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '"><div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + p.slice(0, 4).map(x => '<span class="sku">' + esc(x.sku) + '</span>').join('') + (p.length > 4 ? '<small>+' + (p.length - 4) + '</small>' : '') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
+        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '"><div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + (o.lines || []).map(l => l.kit ? '<span class="sku">SKU ' + esc(l.sku) + '</span><small style="color:#606062"> (' + (l.parts || []).map(t => esc((/·\s*([^·]+)$/.exec(t) || [])[1] || '')).join(', ') + ') </small>' : (l.parts || []).map(t => '<span class="sku">SKU ' + esc(((/·\s*([^·]+)$/.exec(t) || [])[1] || l.sku).trim()) + '</span>').join('')).join('') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
       }).join('') || '<div class="card">Nenhum envio aqui.</div>');
   }
   function eKit(o) { return ((o.lines || []).some(l => l.kit || (l.parts || []).length > 1) || /\bkit\b/i.test(o.name || '') || (o.lines || []).some(l => /\bkit\b/i.test(l.name || l.title || ''))) ? 1 : 0; }
@@ -174,7 +175,7 @@
       '<div class="card">' + (conf ? '' :
         '<button class="btn full ' + (fotoP ? 'ok' : '') + '" id="fprod" ' + (!tudo || o.revisao ? 'disabled' : '') + '>' + (fotoP ? '✓ Foto do produto tirada (refazer)' : '📷 Foto final do produto') + '</button>' +
         '<button class="btn full ok" id="concluir" ' + (!tudo || !fotoP || o.revisao ? 'disabled' : '') + '>✓ Concluir pré-separação</button>') +
-        '<button class="btn full sec2" id="imprimir" ' + (!conf ? 'disabled' : '') + '>🖨 ' + (imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? 'Reimprimir etiqueta' : 'Imprimir na Elgin') + '</button><div id="sit" style="font-size:13px;color:#606062;margin-top:6px">' + (imp ? 'Etiqueta: ' + esc({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin', uncertain: 'sem confirmação' }[imp.state] || imp.state) : '') + '</div></div>' +
+        (conf && S && S.gestor ? '<button class="btn full sec2" id="reabrir">↺ Reabrir pré-separação (gestor)</button>' : '') + '<button class="btn full sec2" id="imprimir" ' + (!conf ? 'disabled' : '') + '>🖨 ' + (imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? 'Reimprimir etiqueta' : 'Imprimir na Elgin') + '</button><div id="sit" style="font-size:13px;color:#606062;margin-top:6px">' + (imp ? 'Etiqueta: ' + esc({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin', uncertain: 'sem confirmação' }[imp.state] || imp.state) : '') + '</div></div>' +
       '<div class="card"><b>Histórico (quem fez e quando)</b><div id="hist">Carregando…</div></div>';
     api('historico', { envio: o.id }).then(r => { const h = $('hist'); if (!h) return; h.innerHTML = (r.linhas || []).map(l => '<div class="hist">' + esc(l.quando) + ' · <b>' + esc(l.operador) + '</b> · ' + esc(l.evento) + (l.sku ? ' · SKU ' + esc(l.sku) : '') + (l.codigo ? ' · lido ' + esc(l.codigo) : '') + (l.foto ? ' · <a href="' + esc(l.foto) + '" target="_blank">foto</a>' : '') + (l.obs ? ' · ' + esc(l.obs) : '') + '</div>').join('') || '<div class="hist">Nada registrado ainda.</div>'; }).catch(e => { const h = $('hist'); if (h) h.textContent = e.message; });
   }
@@ -185,6 +186,13 @@
       const o = atual, f = (prova[o.id] || {}).produto; e.target.disabled = true; e.target.textContent = 'Enviando…';
       try { await post({ api: 'concluir', envio: o.id, assinatura: o.assinatura, dataUrl: f }); bip('ok'); msg('✓ Pré-separação concluída. Agora imprima a etiqueta.', 3000, true); delete prova[o.id]; guardarProva(); await carregar(); }
       catch (er) { bip('erro'); msg(er.message, 5000); detalhe(); }
+    }
+    if (e.target.id === 'reabrir') {
+      const o = atual; if (!confirm('Reabrir a pré-separação do envio ' + o.id + '? Os bipes terão que ser feitos de novo.')) return;
+      e.target.disabled = true;
+      try { await api('reabrir', { envio: o.id }); delete prova[o.id]; guardarProva(); bip('ok'); msg('↺ Envio reaberto', 2500, true); await carregar(); }
+      catch (er) { bip('erro'); msg(er.message, 4000); detalhe(); }
+      return;
     }
     if (e.target.id === 'imprimir') {
       const o = atual, imp = L.impressoes[o.id];
