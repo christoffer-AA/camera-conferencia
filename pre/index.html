@@ -147,7 +147,7 @@
         return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '"><div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + p.slice(0, 4).map(x => '<span class="sku">' + esc(x.sku) + '</span>').join('') + (p.length > 4 ? '<small>+' + (p.length - 4) + '</small>' : '') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
       }).join('') || '<div class="card">Nenhum envio aqui.</div>');
   }
-  function eKit(o) { return ((o.lines || []).some(l => (l.parts || []).length > 1) || /\bkit\b/i.test(o.name || '') || (o.lines || []).some(l => /\bkit\b/i.test(l.name || l.title || ''))) ? 1 : 0; }
+  function eKit(o) { return ((o.lines || []).some(l => l.kit || (l.parts || []).length > 1) || /\bkit\b/i.test(o.name || '') || (o.lines || []).some(l => /\bkit\b/i.test(l.name || l.title || ''))) ? 1 : 0; }
   document.addEventListener('click', e => {
     const d = e.target.closest('[data-d]'); if (d) { dataSel = d.dataset.d; return lista(); }
     const f = e.target.closest('[data-f]'); if (f) { filtro = f.dataset.f; return lista(); }
