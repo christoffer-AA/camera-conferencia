@@ -61,6 +61,7 @@
   #ccont{min-width:96px;text-align:center;font-size:13px;color:#ddd}
   #msg{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#9A3334;color:#fff;padding:10px 14px;border-radius:10px;font-size:15px;display:none;max-width:92%;text-align:center;z-index:30}
   #msg.bom{background:#2e7d32}
+.kit{background:#2C2B2B;color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;letter-spacing:.5px;vertical-align:2px}
 </style>
 </head>
 <body>
@@ -130,6 +131,7 @@
     const n = k => doDia.filter(o => situ(o) === k).length;
     let vis = doDia.filter(o => filtro === 'todos' || (filtro === 'falta' ? !L.conferidos[o.id] && !o.revisao : filtro === 'ok' ? !!L.conferidos[o.id] : !!o.revisao));
     if (busca) { const b = busca.toLowerCase(); vis = vis.filter(o => (o.id + ' ' + o.name + ' ' + JSON.stringify(o.lines)).toLowerCase().indexOf(b) >= 0); }
+    vis = vis.map((o, i) => [o, i]).sort((x, y) => (eKit(y[0]) - eKit(x[0])) || (x[1] - y[1])).map(x => x[0]);
     const contas = Object.values(L.contas || {}).filter(c => c.empresa);
     const ruins = contas.filter(c => !c.ok);
     const vivo = L.estacao && Date.now() - L.estacao < 3 * 60000;
@@ -142,9 +144,10 @@
       '<div class="chips">' + [['todos', 'Todos'], ['falta', 'A separar'], ['ok', 'Pré-separados'], ['rev', 'Em revisão']].map(f => '<button data-f="' + f[0] + '" class="' + (filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>').join('') + '</div>' +
       (vis.map(o => {
         const p = partes(o), s = situ(o);
-        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '"><div class="meio"><div class="nome">' + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + p.slice(0, 4).map(x => '<span class="sku">' + esc(x.sku) + '</span>').join('') + (p.length > 4 ? '<small>+' + (p.length - 4) + '</small>' : '') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
+        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '"><div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + p.slice(0, 4).map(x => '<span class="sku">' + esc(x.sku) + '</span>').join('') + (p.length > 4 ? '<small>+' + (p.length - 4) + '</small>' : '') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
       }).join('') || '<div class="card">Nenhum envio aqui.</div>');
   }
+  function eKit(o) { return ((o.lines || []).some(l => (l.parts || []).length > 1) || /\bkit\b/i.test(o.name || '') || (o.lines || []).some(l => /\bkit\b/i.test(l.name || l.title || ''))) ? 1 : 0; }
   document.addEventListener('click', e => {
     const d = e.target.closest('[data-d]'); if (d) { dataSel = d.dataset.d; return lista(); }
     const f = e.target.closest('[data-f]'); if (f) { filtro = f.dataset.f; return lista(); }
