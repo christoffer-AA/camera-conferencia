@@ -68,8 +68,8 @@
   try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get('painel')) { localStorage.setItem('painel_url', h.get('painel')); history.replaceState(null, '', location.pathname); } } catch (e) { }
   const PAINEL = (() => { try { return localStorage.getItem('painel_url') || ''; } catch (e) { return ''; } })();
   const CONF = 'https://script.google.com/macros/s/AKfycbxYYOvM34umJVI_07u7F14rOfUX6-DsJKrpJjG34VDl9EgEIa_cxsyK95xRVoZMlwZ0KA/exec';   // app de conferência (login único)
-  const PRE = 'https://script.google.com/a/macros/araucariaatacadista.com.br/s/AKfycbzxbs9Fdl_rMMt-VJLw0RLLUN2fhugz06ihgy4UmWovkRHWSYzs4SLl9zIdJSomq4syZg/exec';
-  const EST = 'https://script.google.com/a/macros/araucariaatacadista.com.br/s/AKfycbw6xROT1p9QFORfLjTqvwJcnATH0PBvRv1bqktFUnOhmThZr5wmaZ2t6a3_pUZhjnkcJw/exec';
+  const PRE = 'https://script.google.com/macros/s/AKfycbzxbs9Fdl_rMMt-VJLw0RLLUN2fhugz06ihgy4UmWovkRHWSYzs4SLl9zIdJSomq4syZg/exec';
+  const EST = 'https://script.google.com/macros/s/AKfycbw6xROT1p9QFORfLjTqvwJcnATH0PBvRv1bqktFUnOhmThZr5wmaZ2t6a3_pUZhjnkcJw/exec';
   const MODS = { pre: 'Pré-separação', rec: 'Recebimento', alo: 'Alocação', mapa: 'Mapa 2D / 3D', inv: 'Inventário', dev: 'Devoluções', conf: 'Conferência' };
   const I = {
     pre: '<path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 16l2 2 4-4"/>',
