@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#9A3334">
+<title>Pré-separação · Araucária Operações</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#efecea;color:#2C2B2B;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  main{max-width:760px;margin:auto;padding:12px 12px 90px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .stat{background:#fff;border-radius:14px;padding:10px 6px;text-align:center}
+  .stat b{display:block;font-size:22px}.stat small{color:#606062;font-size:12px}
+  .aviso{background:#fbf1e2;border-left:4px solid #c88a2d;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 10px}
+  .aviso.err{background:#fbeaea;border-color:#9A3334}
+  .sec{color:#9A3334;font-weight:800;font-size:13px;letter-spacing:.5px;margin:14px 2px 8px;text-transform:uppercase}
+  .chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
+  .chips button{flex:none;border:0;border-radius:20px;padding:9px 14px;font:inherit;font-size:14px;background:#fff;color:#2C2B2B}
+  .chips button.on{background:#2C2B2B;color:#fff}
+  .busca{display:flex;gap:8px;margin:8px 0}
+  .busca input{flex:1;border:0;border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;background:#fff}
+  .ped{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px;border-left:5px solid #ddd;cursor:pointer}
+  .ped.ok{border-left-color:#2e7d32}.ped.rev{border-left-color:#c88a2d}
+  .ped .meio{flex:1;min-width:0}
+  .ped .nome{font-weight:700;font-size:16px;line-height:1.25}
+  .ped .sku{display:inline-block;background:#9A3334;color:#fff;font-weight:800;border-radius:6px;padding:1px 7px;font-size:13px;margin:4px 6px 0 0}
+  .ped small{color:#606062;font-size:12px}
+  .st{flex:none;font-size:12px;border-radius:8px;padding:4px 8px;background:#eee;color:#555;font-weight:600}
+  .st.ok{background:#e3f3e6;color:#1d6b2f}.st.imp{background:#e3ecf7;color:#1b4e8f}.st.rev{background:#fbf1e2;color:#8a5a12}
+  .emp{font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px;background:#2C2B2B;color:#fff;margin-right:6px}
+  .card{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px}
+  .topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .btn{border:0;border-radius:12px;padding:13px 16px;font:inherit;font-size:15px;font-weight:700;background:#9A3334;color:#fff;cursor:pointer}
+  .btn.sec2{background:#fff;color:#2C2B2B;border:1px solid #d6cccc}.btn.ok{background:#2e7d32}.btn:disabled{opacity:.4}
+  .btn.full{width:100%;margin-top:8px}
+  .item{background:#fff;border:1px solid #eee;border-radius:14px;padding:12px;margin:8px 0}
+  .item.feito{border-color:#2e7d32;background:#f4fbf5}
+  .item .nome{font-size:18px;font-weight:800;line-height:1.25}
+  .item .skuG{display:inline-block;background:#9A3334;color:#fff;font-size:20px;font-weight:900;border-radius:8px;padding:2px 10px;margin:6px 8px 4px 0;letter-spacing:.5px}
+  .item .qtd{font-size:20px;font-weight:800}
+  .item .prov{font-size:13px;color:#606062;margin:6px 0}
+  .ok-t{color:#1d6b2f;font-weight:700}.err-t{color:#9A3334;font-weight:700}
+  .hist{font-size:13px;border-top:1px solid #eee;padding:6px 0}
+  .hist a{color:#9A3334}
+  #cam{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:20;color:#fff}
+  #cam.on{display:flex}
+  #ctopo{background:#2C2B2B;padding:9px 12px;font-weight:700;font-size:15px;line-height:1.3}
+  #ctopo small{display:block;font-weight:400;color:#ccc;font-size:12px}
+  #cinfo{background:#1b5e20;font-size:13px;padding:6px 10px;text-align:center}
+  #cinfo.err{background:#9A3334}
+  #visor{position:relative;flex:1;min-height:0}
+  video{width:100%;height:100%;object-fit:cover}
+  #mira{position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px dashed rgba(255,255,255,.8);border-radius:12px;pointer-events:none}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .15s;pointer-events:none}
+  #trocar{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:9px 13px;font-size:14px;display:none}
+  #cbase{display:flex;align-items:center;justify-content:space-between;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:#111;gap:10px}
+  #cbase button.l{background:#444;color:#fff;border:0;border-radius:10px;padding:12px 14px;font-size:15px;min-width:96px}
+  #disparo{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#9A3334;flex:none}
+  #ccont{min-width:96px;text-align:center;font-size:13px;color:#ddd}
+  #msg{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#9A3334;color:#fff;padding:10px 14px;border-radius:10px;font-size:15px;display:none;max-width:92%;text-align:center;z-index:30}
+  #msg.bom{background:#2e7d32}
+</style>
+</head>
+<body>
+<main id="tela">Carregando…</main>
+<div id="cam">
+  <div id="ctopo"></div><div id="cinfo"></div>
+  <div id="visor"><video id="v" autoplay playsinline muted></video><div id="mira"></div><div id="flash"></div><button id="trocar">🔄 Trocar câmera</button></div>
+  <div id="cbase"><button class="l" id="cfechar">✓ Pronto</button><button id="disparo" aria-label="Tirar foto"></button><div id="ccont"></div></div>
+</div>
+<div id="msg"></div>
+<script>
+(() => {
+  const API = 'https://script.google.com/macros/s/AKfycbyRczjjjkLENiNhWH8gpr8cotLFYlubKilbNLno4Z5722-Tyf6OGeT2a04TbkJfNCVSmw/exec';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const S = (() => { try { return JSON.parse(localStorage.getItem('op_sessao') || 'null'); } catch (e) { return null; } })();
+  let L = null, filtro = 'todos', dataSel = '', busca = '', atual = null, prova = {}, hist = {};
+  const PROVA_K = 'pre_prova';
+  try { prova = JSON.parse(localStorage.getItem(PROVA_K) || '{}'); } catch (e) { prova = {}; }
+  const guardarProva = () => { try { localStorage.setItem(PROVA_K, JSON.stringify(prova)); } catch (e) { } };
+  let seq = 0;
+  function api(acao, p) {
+    return new Promise((ok, fail) => {
+      const cb = 'pre_cb' + (++seq) + '_' + Date.now(), sc = document.createElement('script');
+      const q = new URLSearchParams(Object.assign({ api: acao, tk: S.token, cb: cb }, p || {}));
+      const t = setTimeout(() => { fim(); fail(new Error('Sem resposta do servidor.')); }, 30000);
+      function fim() { clearTimeout(t); delete window[cb]; sc.remove(); }
+      window[cb] = r => { fim(); r && r.erro ? fail(new Error(r.erro)) : ok(r); };
+      sc.onerror = () => { fim(); fail(new Error('Sem conexão.')); };
+      sc.src = API + '?' + q.toString(); document.head.appendChild(sc);
+    });
+  }
+  async function post(obj) {
+    const uid = Date.now() + '_' + Math.random().toString(36).slice(2);
+    await fetch(API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ tk: S.token, uid: uid }, obj)) });
+    for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, i < 3 ? 1200 : 2500)); const r = await api('resultado', { uid: uid }).catch(() => ({ pendente: true })); if (!r.pendente) { if (r.erro) throw new Error(r.erro); return r; } }
+    throw new Error('O servidor não confirmou. Confira o histórico antes de repetir.');
+  }
+  function msg(t, ms, bom) { const m = $('msg'); m.textContent = t; m.className = bom ? 'bom' : ''; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', ms || 2500); }
+  function bip(tipo) { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = tipo === 'erro' ? 220 : 880; g.gain.value = .15; o.start(); o.stop(a.currentTime + (tipo === 'erro' ? .35 : .12)); } catch (e) { } try { navigator.vibrate && navigator.vibrate(tipo === 'erro' ? [80, 60, 80] : 40); } catch (e) { } }
+  const quando = t => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const dataBr = d => String(d || '').split('-').reverse().join('/');
+  function partes(o) {
+    const r = [];
+    (o.lines || []).forEach((l, i) => (l.parts || []).forEach((t, j) => {
+      const m = /^([\d.,]+)\s*×\s*(.*?)\s*·\s*([^·]+)$/.exec(t) || [];
+      const sku = (m[3] || '').trim();
+      r.push({ k: i + '-' + j, qtd: m[1] || '', nome: m[2] || t, sku: sku, ean: (L.eans || {})[sku] || '', cents: l.cents });
+    }));
+    return r;
+  }
+  const situ = o => L.conferidos[o.id] ? (L.impressoes[o.id] && ['sent', 'uncertain', 'claimed'].indexOf(L.impressoes[o.id].state) >= 0 ? 'imp' : 'ok') : o.revisao ? 'rev' : '';
+  const ST = { '': 'A separar', ok: 'Pré-separado', imp: 'Etiqueta impressa', rev: 'Em revisão' };
+
+  // ---------- lista ----------
+  async function carregar() {
+    try { L = await api('lista'); } catch (e) { if (/SESSAO|Sessão|expirada/.test(e.message)) return semLogin(); $('tela').innerHTML = '<div class="aviso err">' + esc(e.message) + '</div><button class="btn" onclick="location.reload()">Tentar de novo</button>'; return; }
+    if (atual) { const o = (L.pedidos || []).find(x => x.id === atual.id); if (o) { atual = o; return detalhe(); } }
+    lista();
+  }
+  function semLogin() { $('tela').innerHTML = '<div class="aviso err">Entre pelo app <b>Araucária Operações</b> com seu nome e senha.</div>'; }
+  function lista() {
+    atual = null;
+    const peds = (L.pedidos || []).filter(o => o.date >= (L.hoje || ''));
+    const datas = [...new Set(peds.map(o => o.date))].sort(); if (!dataSel || datas.indexOf(dataSel) < 0) dataSel = datas[0] || '';
+    const doDia = peds.filter(o => o.date === dataSel);
+    const n = k => doDia.filter(o => situ(o) === k).length;
+    let vis = doDia.filter(o => filtro === 'todos' || (filtro === 'falta' ? !L.conferidos[o.id] && !o.revisao : filtro === 'ok' ? !!L.conferidos[o.id] : !!o.revisao));
+    if (busca) { const b = busca.toLowerCase(); vis = vis.filter(o => (o.id + ' ' + o.name + ' ' + JSON.stringify(o.lines)).toLowerCase().indexOf(b) >= 0); }
+    const contas = Object.values(L.contas || {}).filter(c => c.empresa);
+    const ruins = contas.filter(c => !c.ok);
+    const vivo = L.estacao && Date.now() - L.estacao < 3 * 60000;
+    $('tela').innerHTML =
+      '<div class="stats"><div class="stat"><b>' + n('') + '</b><small>A separar</small></div><div class="stat"><b style="color:#2e7d32">' + (n('ok') + n('imp')) + '</b><small>Pré-separados</small></div><div class="stat"><b style="color:#1b4e8f">' + n('imp') + '</b><small>Impressos</small></div><div class="stat"><b style="color:#c88a2d">' + n('rev') + '</b><small>Em revisão</small></div></div>' +
+      (ruins.length ? '<div class="aviso">⚠ Lista de ' + ruins.map(c => esc(c.empresa)).join(' e ') + ' não atualizou na última rodada: mostrando a lista anterior.</div>' : '') +
+      '<div class="aviso" style="background:#fff;border-color:' + (vivo ? '#2e7d32' : '#9A3334') + '">🖨 Elgin: <b>' + (vivo ? 'ligada' : 'desligada') + '</b> · Lista de ' + quando(L.atualizado) + ' · Você: <b>' + esc(L.operador) + '</b></div>' +
+      '<div class="sec">Data de coleta</div><div class="chips">' + datas.map(d => '<button data-d="' + d + '" class="' + (d === dataSel ? 'on' : '') + '">' + dataBr(d) + ' (' + peds.filter(o => o.date === d).length + ')</button>').join('') + '</div>' +
+      '<div class="busca"><input id="busca" placeholder="Envio, produto ou SKU" value="' + esc(busca) + '"><button class="btn sec2" id="recarregar">↻</button></div>' +
+      '<div class="chips">' + [['todos', 'Todos'], ['falta', 'A separar'], ['ok', 'Pré-separados'], ['rev', 'Em revisão']].map(f => '<button data-f="' + f[0] + '" class="' + (filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>').join('') + '</div>' +
+      (vis.map(o => {
+        const p = partes(o), s = situ(o);
+        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '"><div class="meio"><div class="nome">' + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + p.slice(0, 4).map(x => '<span class="sku">' + esc(x.sku) + '</span>').join('') + (p.length > 4 ? '<small>+' + (p.length - 4) + '</small>' : '') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
+      }).join('') || '<div class="card">Nenhum envio aqui.</div>');
+  }
+  document.addEventListener('click', e => {
+    const d = e.target.closest('[data-d]'); if (d) { dataSel = d.dataset.d; return lista(); }
+    const f = e.target.closest('[data-f]'); if (f) { filtro = f.dataset.f; return lista(); }
+    const o = e.target.closest('[data-o]'); if (o) { atual = L.pedidos.find(x => x.id === o.dataset.o); history.pushState({ d: 1 }, ''); return detalhe(); }
+    if (e.target.id === 'recarregar') { $('tela').insertAdjacentHTML('afterbegin', '<div class="aviso">Atualizando…</div>'); return carregar(); }
+  });
+  document.addEventListener('input', e => { if (e.target.id === 'busca') { busca = e.target.value; clearTimeout(lista.t); lista.t = setTimeout(() => { lista(); const b = $('busca'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }, 350); } });
+  window.addEventListener('popstate', () => { fecharCam(); if (atual) { atual = null; lista(); } });
+
+  // ---------- envio ----------
+  const pv = (o, k) => (prova[o.id] = prova[o.id] || {})[k] = (prova[o.id] || {})[k] || {};
+  const itemOk = (o, x) => { const q = (prova[o.id] || {})[x.k] || {}; return !!(q.bip || q.foto); };
+  function detalhe() {
+    const o = atual, p = partes(o), conf = L.conferidos[o.id], imp = L.impressoes[o.id], tudo = p.every(x => itemOk(o, x));
+    const fotoP = (prova[o.id] || {}).produto;
+    $('tela').innerHTML = '<button class="btn sec2" onclick="history.back()">‹ Voltar</button>' +
+      '<div class="card" style="margin-top:10px"><div class="topo"><div><span class="emp">' + esc(o.company) + '</span><b>Envio ' + esc(o.id) + '</b><div style="font-size:13px;color:#606062;margin-top:4px">' + esc(o.client) + ' · Coleta ' + dataBr(o.date) + '</div></div><span class="st ' + situ(o) + '">' + ST[situ(o)] + '</span></div>' +
+      (o.revisao ? '<div class="aviso" style="margin-top:10px">Em revisão: ' + esc(o.revisao) + '. A conferência fica bloqueada até corrigir o cadastro.</div>' : '') +
+      (conf ? '<div class="aviso" style="margin-top:10px;background:#e3f3e6;border-color:#2e7d32">✓ Pré-separado por <b>' + esc(conf.operador) + '</b> em ' + quando(conf.data) + '</div>' : '') + '</div>' +
+      p.map((x, i) => { const q = (prova[o.id] || {})[x.k] || {}, ok = conf || itemOk(o, x);
+        return '<div class="item ' + (ok ? 'feito' : '') + '"><div class="nome">' + esc(x.nome) + '</div><div><span class="skuG">SKU ' + esc(x.sku) + '</span><span class="qtd">× ' + esc(x.qtd) + '</span></div>' +
+          '<div class="prov">' + (x.ean ? 'EAN esperado: <b>' + esc(x.ean) + '</b> · ' : '') + (conf ? '<span class="ok-t">✓ conferido</span>' : q.bip ? '<span class="ok-t">✓ bipado ' + esc(q.bip) + '</span>' : q.lido ? '<span class="err-t">✗ lido ' + esc(q.lido) + ' (não confere)</span>' : 'ainda não bipado') + (q.foto ? ' · <span class="ok-t">📷 foto do código salva</span>' : '') + '</div>' +
+          (conf || o.revisao ? '' : '<button class="btn" data-bip="' + i + '">📷 Bipar ' + esc(x.sku) + '</button>') + '</div>'; }).join('') +
+      '<div class="card">' + (conf ? '' :
+        '<button class="btn full ' + (fotoP ? 'ok' : '') + '" id="fprod" ' + (!tudo || o.revisao ? 'disabled' : '') + '>' + (fotoP ? '✓ Foto do produto tirada (refazer)' : '📷 Foto final do produto') + '</button>' +
+        '<button class="btn full ok" id="concluir" ' + (!tudo || !fotoP || o.revisao ? 'disabled' : '') + '>✓ Concluir pré-separação</button>') +
+        '<button class="btn full sec2" id="imprimir" ' + (!conf ? 'disabled' : '') + '>🖨 ' + (imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? 'Reimprimir etiqueta' : 'Imprimir na Elgin') + '</button><div id="sit" style="font-size:13px;color:#606062;margin-top:6px">' + (imp ? 'Etiqueta: ' + esc({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin', uncertain: 'sem confirmação' }[imp.state] || imp.state) : '') + '</div></div>' +
+      '<div class="card"><b>Histórico (quem fez e quando)</b><div id="hist">Carregando…</div></div>';
+    api('historico', { envio: o.id }).then(r => { const h = $('hist'); if (!h) return; h.innerHTML = (r.linhas || []).map(l => '<div class="hist">' + esc(l.quando) + ' · <b>' + esc(l.operador) + '</b> · ' + esc(l.evento) + (l.sku ? ' · SKU ' + esc(l.sku) : '') + (l.codigo ? ' · lido ' + esc(l.codigo) : '') + (l.foto ? ' · <a href="' + esc(l.foto) + '" target="_blank">foto</a>' : '') + (l.obs ? ' · ' + esc(l.obs) : '') + '</div>').join('') || '<div class="hist">Nada registrado ainda.</div>'; }).catch(e => { const h = $('hist'); if (h) h.textContent = e.message; });
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-bip]'); if (b) return abrirCam('ITEM', partes(atual)[+b.dataset.bip]);
+    if (e.target.id === 'fprod') return abrirCam('PRODUTO', null);
+    if (e.target.id === 'concluir') {
+      const o = atual, f = (prova[o.id] || {}).produto; e.target.disabled = true; e.target.textContent = 'Enviando…';
+      try { await post({ api: 'concluir', envio: o.id, assinatura: o.assinatura, dataUrl: f }); bip('ok'); msg('✓ Pré-separação concluída. Agora imprima a etiqueta.', 3000, true); delete prova[o.id]; guardarProva(); await carregar(); }
+      catch (er) { bip('erro'); msg(er.message, 5000); detalhe(); }
+    }
+    if (e.target.id === 'imprimir') {
+      const o = atual, imp = L.impressoes[o.id];
+      if (imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 && !confirm('Imprimir outra via? Confira se a etiqueta já saiu.')) return;
+      e.target.disabled = true;
+      try { const j = await api('imprimir', { envio: o.id, anterior: imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? (imp.id || '') : '' }); L.impressoes[o.id] = j; msg('🖨 Etiqueta na fila da Elgin.', 2500, true); acompanhar(o.id); }
+      catch (er) { msg(er.message, 4000); }
+      detalhe();
+    }
+  });
+  async function acompanhar(id) { for (let i = 0; i < 12; i++) { await new Promise(r => setTimeout(r, 5000)); if (!atual || atual.id !== id) return; try { const r = await api('situacao', { envio: id }); if (r.job) { L.impressoes[id] = r.job; const s = $('sit'); if (s) s.textContent = 'Etiqueta: ' + ({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin ✓', uncertain: 'sem confirmação: confira a impressora' }[r.job.state] || r.job.state); if (r.job.state === 'sent' || r.job.state === 'uncertain') return; } } catch (e) { } } }
+
+  // ---------- câmera (mesmo padrão da conferência) ----------
+  let modo = null, alvoItem = null, lendo = false, cams = [], camIx = -1, ultimo = '', ultimoT = 0;
+  function topoCam() {
+    if (modo === 'PRODUTO') { $('ctopo').innerHTML = 'Foto final do produto<small>Envio ' + esc(atual.id) + ' · mostre o produto separado</small>'; $('cinfo').className = ''; $('cinfo').textContent = 'Toque no botão vermelho para tirar a foto'; $('mira').style.display = 'none'; return; }
+    $('ctopo').innerHTML = esc(alvoItem.nome) + '<small>SKU ' + esc(alvoItem.sku) + ' × ' + esc(alvoItem.qtd) + (alvoItem.ean ? ' · EAN ' + esc(alvoItem.ean) : '') + ' · Envio ' + esc(atual.id) + '</small>';
+    $('mira').style.display = 'block';
+    const q = pv(atual, alvoItem.k);
+    $('cinfo').className = q.lido && !q.bip ? 'err' : '';
+    $('cinfo').textContent = q.bip ? '✓ Código conferido. Se quiser, tire mais uma foto do código.' : q.lido ? '✗ Lido ' + q.lido + ': não é deste item. Bipe de novo ou tire a foto do código.' : 'Aponte para o código de barras (EAN) ou para o SKU da etiqueta';
+    $('ccont').textContent = q.foto ? '📷 foto salva' : '';
+  }
+  async function abrirCam(m, item) {
+    modo = m; alvoItem = item; $('cam').classList.add('on'); history.pushState({ cam: 1 }, ''); topoCam();
+    if (!window._st) { await iniciar(); leitor(); }
+  }
+  function fecharCam() { if (!modo) return; modo = null; $('cam').classList.remove('on'); try { window._st && window._st.getTracks().forEach(t => t.stop()); } catch (e) { } window._st = null; lendo = false; if (atual) detalhe(); }
+  $('cfechar').addEventListener('click', () => history.back());
+  const norm = s => String(s || '').replace(/\s/g, '').replace(/^0+/, '').toUpperCase();
+  function tratar(cod) {
+    if (modo !== 'ITEM' || !cod) return;
+    const t = Date.now(); if (cod === ultimo && t - ultimoT < 2500) return; ultimo = cod; ultimoT = t;
+    const q = pv(atual, alvoItem.k), bate = norm(cod) === norm(alvoItem.sku) || (alvoItem.ean && norm(cod) === norm(alvoItem.ean));
+    api('evento', { envio: atual.id, tipo: bate ? 'BIPE_OK' : 'BIPE_DIVERGENTE', sku: alvoItem.sku, codigo: cod }).catch(() => { });
+    if (bate) { q.bip = cod; bip('ok'); msg('✓ ' + alvoItem.sku + ' conferido', 1800, true); capturar('EAN', cod); }
+    else { q.lido = cod; bip('erro'); msg('✗ Código ' + cod + ' não é do SKU ' + alvoItem.sku, 3000); }
+    guardarProva(); topoCam();
+  }
+  function marca(c, l1) {
+    const x = c.getContext('2d'), w = c.width, h = c.height, fs = Math.max(16, Math.round(w / 42)), pad = Math.round(fs * .6), bh = fs * 2 + pad * 3;
+    x.fillStyle = 'rgba(44,43,43,.82)'; x.fillRect(0, h - bh, w, bh); x.fillStyle = '#9A3334'; x.fillRect(0, h - bh, Math.round(fs * .35), bh);
+    const d = new Date(), dt = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    x.fillStyle = '#fff'; x.font = '700 ' + fs + 'px Arial'; x.fillText(l1, pad * 2, h - bh + pad + fs * .85);
+    x.font = '400 ' + Math.round(fs * .85) + 'px Arial'; x.fillText(dt + '  •  ' + (L.operador || '') + '  •  ' + atual.company, pad * 2, h - bh + pad * 2 + fs * 1.8);
+  }
+  function capturar(tipo, cod) {
+    const v = $('v'); if (!v.videoWidth) return null;
+    const k = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    marca(c, 'ENVIO ' + atual.id + '  •  ' + (tipo === 'PRODUTO' ? 'FOTO DO PRODUTO' : 'SKU ' + alvoItem.sku + (cod ? '  •  lido ' + cod : '')));
+    const fl = $('flash'); fl.style.opacity = '.8'; setTimeout(() => fl.style.opacity = '0', 160);
+    const url = c.toDataURL('image/jpeg', .62), envio = atual.id;
+    if (tipo === 'PRODUTO') { (prova[envio] = prova[envio] || {}).produto = url; guardarProva(); post({ api: 'foto', envio: envio, tipo: 'PRODUTO', dataUrl: url }).catch(e => msg('Foto do produto não subiu: ' + e.message, 4000)); return url; }
+    const sku = alvoItem.sku, q = pv(atual, alvoItem.k);
+    post({ api: 'foto', envio: envio, tipo: 'EAN', sku: sku, codigo: cod || '', dataUrl: url }).then(() => { q.foto = 1; guardarProva(); if (modo === 'ITEM') topoCam(); }).catch(e => msg('Foto não subiu: ' + e.message, 4000));
+    q.foto = q.foto || 'enviando'; guardarProva(); topoCam(); return url;
+  }
+  $('disparo').addEventListener('click', () => {
+    if (modo === 'PRODUTO') { capturar('PRODUTO'); bip('ok'); msg('✓ Foto do produto tirada', 1500, true); setTimeout(() => history.back(), 600); return; }
+    if (modo === 'ITEM') { capturar('EAN', ''); bip('ok'); msg('📷 Foto do código salva como prova', 1800, true); }
+  });
+  async function leitor() {
+    if (lendo) return; lendo = true;
+    let det = null; if ('BarcodeDetector' in window) { try { det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39'] }); } catch (e) { } }
+    const v = $('v'), parar = () => document.hidden || !v.videoWidth || modo !== 'ITEM';
+    if (det) { const i = setInterval(async () => { if (!lendo) return clearInterval(i); if (parar()) return; try { (await det.detect(v)).forEach(b => tratar(b.rawValue)); } catch (e) { } }, 300); return; }
+    try {
+      if (!window.ZXing) await new Promise((ok, er) => { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'; sc.onload = ok; sc.onerror = er; document.head.appendChild(sc); });
+      const hints = new Map(); hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E, ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39]);
+      const rd = new ZXing.MultiFormatReader(); rd.setHints(hints); const cv = document.createElement('canvas');
+      const i = setInterval(() => { if (!lendo) return clearInterval(i); if (parar()) return; const sh = v.videoHeight * .4, sy = (v.videoHeight - sh) / 2, k = Math.min(1, 720 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = sh * k; cv.getContext('2d').drawImage(v, 0, sy, v.videoWidth, sh, 0, 0, cv.width, cv.height); try { tratar(rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()); } catch (e) { } }, 400);
+    } catch (e) { $('cinfo').textContent = 'Leitura de código indisponível: tire a foto do código.'; }
+  }
+  async function ligar(c) { try { window._st && window._st.getTracks().forEach(t => t.stop()); } catch (e) { } const st = await navigator.mediaDevices.getUserMedia(c); window._st = st; const v = $('v'); v.srcObject = st; try { await v.play(); } catch (e) { } try { const t = st.getVideoTracks()[0], m = ((t.getCapabilities && t.getCapabilities()) || {}).focusMode || []; if (m.indexOf('continuous') >= 0) await t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { } return st; }
+  async function iniciar() {
+    const tam = { width: { ideal: 1280 }, height: { ideal: 960 } }; let salvo = ''; try { salvo = localStorage.getItem('cam_dev') || ''; } catch (e) { }
+    let st = null, erro = '';
+    for (const c of (salvo ? [{ video: Object.assign({ deviceId: { exact: salvo } }, tam), audio: false }] : []).concat([{ video: Object.assign({ facingMode: { exact: 'environment' } }, tam), audio: false }, { video: Object.assign({ facingMode: 'environment' }, tam), audio: false }, { video: true, audio: false }])) { try { st = await ligar(c); break; } catch (e) { erro = (e && e.message) || e; } }
+    if (!st) { $('cinfo').className = 'err'; $('cinfo').textContent = 'Não consegui abrir a câmera (' + erro + '). Permita a câmera no navegador.'; return; }
+    try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); const cfg = st.getVideoTracks()[0].getSettings() || {}; camIx = Math.max(0, cams.findIndex(d => d.deviceId === cfg.deviceId)); localStorage.setItem('cam_dev', cams[camIx].deviceId); } catch (e) { }
+    $('trocar').style.display = cams.length > 1 ? 'block' : 'none';
+  }
+  $('trocar').addEventListener('click', async () => { if (cams.length < 2) return; camIx = (camIx + 1) % cams.length; try { await ligar({ video: { deviceId: { exact: cams[camIx].deviceId }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }); localStorage.setItem('cam_dev', cams[camIx].deviceId); } catch (e) { msg('Não consegui trocar a câmera.', 2500); } });
+
+  if (!S || !S.token) semLogin(); else carregar();
+  setInterval(() => { if (!atual && !modo && !document.hidden && S && S.token) carregar(); }, 120000);
+})();
+</script>
+</body>
+</html>
