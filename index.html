@@ -167,6 +167,19 @@
     sincCont(); desenhar();
   });
   window.__reimp = t => { fecharTela(); imprimir(t); };
+  // Correios sem etiqueta: a expedição pesa e mede a caixa e o app gera a etiqueta no SGPWeb na hora
+  window.__mcor = async t => {
+    const v = id => (document.getElementById(id) || {}).value;
+    const p = { acao: 'medirCorreios', nf: N.nf, peso: v('mcP'), alt: v('mcA'), larg: v('mcL'), comp: v('mcC') };
+    fecharTela(); msg('Gerando etiqueta dos Correios…', 8000, true);
+    try { const d = await jsonp(p); if (d.erro) { bip('erro'); msg(d.erro, 6000); } else { imprimir(t); } }
+    catch (e) { bip('erro'); msg('Não consegui gerar a etiqueta (' + e.message + ').', 5000); }
+  };
+  function medirCorreios(tipo) {
+    const inp = (id, r) => '<label style="display:block;margin:6px 0;font-size:15px;width:100%;max-width:340px;text-align:left">' + r + '<input id="' + id + '" type="number" step="any" inputmode="decimal" style="width:100%;font-size:20px;padding:8px;margin-top:2px"></label>';
+    tela('Correios · NF ' + esc(nfTxt()) + '<br><small style="color:#bbb">Pese e meça a caixa já fechada. A etiqueta é gerada na hora.</small>' + inp('mcP', 'Peso (kg)') + inp('mcA', 'Altura (cm)') + inp('mcL', 'Largura (cm)') + inp('mcC', 'Comprimento (cm)'),
+      '<button onclick="__mcor(' + (tipo ? "'" + tipo + "'" : 'undefined') + ')">✅ Gerar etiqueta e imprimir</button><button onclick="document.getElementById(\'tela\').style.display=\'none\'" style="background:#333">Cancelar</button>');
+  }
   async function imprimir(tipo) {
     if (!N || imprimindo) return;
     if (!itensOk()) { bip('erro'); return msg('Só imprime com todos os itens bipados (e foto dos itens sem EAN).', 3500); }
@@ -176,7 +189,7 @@
     imprimindo = true; desenhar();
     try {
       const d = await jsonp({ acao: 'imprimir', nf: N.nf, vol: vol, conf: BASE.conf, re: impresso ? 1 : 0, tipo: tipo || 'AMBOS', cont: JSON.stringify(cont) });
-      if (d.erro) { bip('erro'); msg(d.erro, 5000); }
+      if (d.erro) { if (/^MEDIR_CORREIOS/.test(d.erro)) { imprimindo = false; desenhar(); return medirCorreios(tipo); } bip('erro'); msg(d.erro, 5000); }
       else { impresso = true; bip('ok'); msg(d.msg || 'Enviado para impressão ✓', 3500, true); sincCont(); }
     } catch (e) { bip('erro'); msg('Não consegui mandar imprimir (' + e.message + ').', 4000); }
     imprimindo = false; desenhar();
