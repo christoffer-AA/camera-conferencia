@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#9A3334">
+<meta name="theme-color" content="#9C3234">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
 <title>Câmera · Conferência de Expedição</title>
@@ -13,7 +13,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
   #app{display:flex;flex-direction:column;height:100%}
-  #topo{position:relative;background:#2C2B2B;padding:9px 78px 9px 12px;font-size:15px;font-weight:700;line-height:1.3}
+  #topo{position:relative;background:#282829;padding:9px 78px 9px 12px;font-size:15px;font-weight:700;line-height:1.3}
   #topo small{display:block;font-weight:400;color:#bbb;font-size:12px}
   #ean{background:#1b5e20;color:#fff;font-size:12px;padding:5px 10px;text-align:center}
   #visor{position:relative;flex:1;min-height:0;background:#000}
@@ -27,26 +27,26 @@
   #conta b{font-size:20px}
   #chips{display:flex;gap:6px;overflow-x:auto;padding:8px;background:#111}
   #chips button{flex:none;border:0;border-radius:16px;padding:9px 13px;font-size:14px;white-space:nowrap;background:#333;color:#ddd}
-  #chips button.on{background:#9A3334;color:#fff}
+  #chips button.on{background:#9C3234;color:#fff}
   #chips button.okc{box-shadow:inset 0 0 0 2px #2e7d32}
   #base{display:flex;align-items:center;justify-content:space-between;padding:10px 16px calc(16px + env(safe-area-inset-bottom));background:#111;gap:10px}
   #pronto{background:#444;color:#fff;border:0;border-radius:10px;padding:12px 14px;font-size:15px;min-width:96px}
-  #disparo{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#9A3334;flex:none}
+  #disparo{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#9C3234;flex:none}
   #disparo:active{transform:scale(.93)}
   #cont{min-width:96px;text-align:center;font-size:13px;color:#ddd}
   #concluir{display:none;margin:0;width:100%;background:#2e7d32;color:#fff;border:0;padding:14px;font-size:17px;font-weight:700}
-  #msg{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:#9A3334;color:#fff;padding:10px 14px;border-radius:10px;font-size:15px;display:none;max-width:92%;text-align:center;z-index:5}
+  #msg{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:#9C3234;color:#fff;padding:10px 14px;border-radius:10px;font-size:15px;display:none;max-width:92%;text-align:center;z-index:5}
   #msg.bom{background:#2e7d32}
   #tela{position:fixed;inset:0;background:#1b1b1b;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:14px;z-index:9}
-  #tela button{background:#9A3334;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px}
+  #tela button{background:#9C3234;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px}
   #lista{display:none;flex:1;min-height:0;overflow-y:auto;background:#1b1b1b;padding:8px}
-  .ped{background:#2C2B2B;border-radius:12px;padding:12px;margin-bottom:8px;border-left:5px solid #9A3334}
+  .ped{background:#282829;border-radius:12px;padding:12px;margin-bottom:8px;border-left:5px solid #9C3234}
   .ped b{font-size:19px}.ped .c{font-size:15px;font-weight:600;margin-top:2px}.ped .s{font-size:12px;color:#bbb;margin-top:2px}
   #digitar{display:none;gap:6px;padding:8px;background:#111}
   #digitar input{flex:1;padding:11px;font-size:16px;border-radius:10px;border:0}
-  #digitar button{background:#9A3334;color:#fff;border:0;border-radius:10px;padding:0 16px;font-size:15px}
+  #digitar button{background:#9C3234;color:#fff;border:0;border-radius:10px;padding:0 16px;font-size:15px}
 </style>
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link id="idv-fonte" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style id="idv-araucaria">html body,html body button,html body input,html body select,html body textarea{font-family:"Articulat CF","Manrope",Arial,Helvetica,sans-serif}html body{background-image:radial-gradient(circle at calc(100% + 70px) calc(100% + 70px),rgba(156,50,52,0) 0 148px,rgba(156,50,52,.9) 152px 170px,rgba(156,50,52,0) 175px),radial-gradient(circle at -40px 42%,rgba(156,50,52,0) 0 62px,rgba(156,50,52,.28) 65px 76px,rgba(156,50,52,0) 79px);background-repeat:no-repeat;background-attachment:fixed}</style></head>
 <body>
 <div id="app">
   <div id="topo">Carregando…</div>
@@ -148,7 +148,7 @@
     const passo = !itensOk() ? 1 : !impresso ? 2 : 3;
     $('topo').innerHTML = 'NF ' + esc(nfTxt()) + ' · ' + (a.tipo === 'VOLUME' ? (passo === 1 ? 'Volumes (bipe os itens primeiro)' : passo === 2 ? '2 · Imprima a etiqueta de volumes e a NF' : '3 · Foto de todos os volumes com a etiqueta colada (conclui a NF)') : esc('1 · Item ' + a.ix + '/' + (alvos.length - 1) + ' · ' + a.prod)) + '<small>' + esc(N.cli || '') + (N.transp ? ' · ' + esc(N.transp) : '') + '</small><button id="voltaLista" style="position:absolute;right:8px;top:8px;border:0;border-radius:14px;background:#555;color:#fff;padding:7px 11px;font-size:13px">‹ Lista</button>';
     $('ean').textContent = a.tipo === 'VOLUME' ? (passo === 1 ? '⚠ Faltam itens: toque no item e bipe o EAN' : passo === 2 ? '🖨 Confira os volumes e toque em Imprimir' : '📷 Junte os volumes com a etiqueta de envio visível e tire a foto') : (a.g ? (feitos[chave(a)] ? '🔎 Bipe o EAN de cada unidade' : '🔎 Bipe o EAN (a foto do SKU sai na 1ª bipada) · Não lê? Tire a foto no botão vermelho') : '📷 Item sem EAN: tire a foto do produto (conta a quantidade da nota; ajuste no + / −)');
-    if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>' + (passo >= 2 ? '<button data-imp="1" style="width:auto;padding:0 12px;font-size:15px;background:' + (impresso ? '#444' : '#9A3334') + '">' + (imprimindo ? '…' : impresso ? '🖨 Reimprimir…' : '🖨 Imprimir') + '</button>' : '');
+    if (a.tipo === 'VOLUME') $('conta').innerHTML = '<span>Volumes</span><button data-v="-1">−</button><b>' + vol + '</b><button data-v="1">+</button><span style="color:#aaa">esperado ' + (N.volEsp || '?') + '</span>' + (passo >= 2 ? '<button data-imp="1" style="width:auto;padding:0 12px;font-size:15px;background:' + (impresso ? '#444' : '#9C3234') + '">' + (imprimindo ? '…' : impresso ? '🖨 Reimprimir…' : '🖨 Imprimir') + '</button>' : '');
     else { const c = cont[a.item] || 0; $('conta').innerHTML = '<span>Contado</span><button data-c="-1">−</button><b style="color:' + (c === a.qtd ? '#66bb6a' : c > a.qtd ? '#ef5350' : '#fff') + '">' + c + ' / ' + a.qtd + '</b><button data-c="1">+</button>' + (a.g ? '' : '<span style="color:#aaa">sem EAN</span>'); }
     $('chips').innerHTML = alvos.map((x, k) => { const fe = x.tipo === 'VOLUME' ? feitos['VOLUME|VOLUMES'] : itemOk(x); return '<button data-k="' + k + '" class="' + (x === a ? 'on ' : '') + (fe ? 'okc' : '') + '">' + (fe ? '✓ ' : '') + esc(x.chip) + (x.tipo === 'ITEM' ? ' ' + (cont[x.item] || 0) + '/' + x.qtd : '') + '</button>'; }).join('');
     $('concluir').style.display = pronta() ? 'block' : 'none';
@@ -203,7 +203,7 @@
     const q = ($('numNF').value || '').trim().toLowerCase(), qn = q.replace(/\D/g, '');
     const L = Object.values(PRE).filter(n => (!filtroT || canonT(n.transp) === filtroT) && (!q || String(n.nf).replace(/^R32M-/, '').indexOf(qn || '#') >= 0 || String(n.cli || '').toLowerCase().indexOf(q) >= 0));
     const ts = [...new Set(Object.values(PRE).map(n => canonT(n.transp)).concat(TR.map(x => x.t)))];
-    const chipsT = '<div style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px">' + ['', ...ts].map(t => { const x = TR.find(y => y.t === t); return '<button data-ft="' + esc(t) + '" style="flex:none;border:0;border-radius:16px;padding:9px 13px;font-size:14px;white-space:nowrap;' + (filtroT === t ? 'background:#9A3334;color:#fff' : 'background:#333;color:#ddd') + '">' + (t ? esc(t) + (x ? ' ' + x.ok + '/' + x.tot : '') : 'Todas') + '</button>'; }).join('') + '</div>';
+    const chipsT = '<div style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px">' + ['', ...ts].map(t => { const x = TR.find(y => y.t === t); return '<button data-ft="' + esc(t) + '" style="flex:none;border:0;border-radius:16px;padding:9px 13px;font-size:14px;white-space:nowrap;' + (filtroT === t ? 'background:#9C3234;color:#fff' : 'background:#333;color:#ddd') + '">' + (t ? esc(t) + (x ? ' ' + x.ok + '/' + x.tot : '') : 'Todas') + '</button>'; }).join('') + '</div>';
     const prontas = TR.filter(x => x.tot > 0 && x.ok === x.tot && x.col < x.tot && x.t !== 'Sem transportadora' && (!filtroT || x.t === filtroT));
     const cam = prontas.map(x => '<div class="ped" data-carreg="' + esc(x.t) + '" style="border-left-color:' + (x.fotos ? '#2e7d32' : '#e0a800') + ';background:' + (x.fotos ? '#24321f' : '#3a3216') + '"><b>🚚 ' + esc(x.t) + '</b><div class="c">' + (x.fotos ? '✓ ' + x.fotos + ' foto(s) do caminhão · toque para mais uma' : 'Todas as ' + x.tot + ' NF(s) prontas: toque para tirar a foto do caminhão') + '</div></div>').join('');
     L.sort((a, b) => (a.prazo || 9e15) - (b.prazo || 9e15) || String(a.nf).localeCompare(String(b.nf), undefined, { numeric: true }));
@@ -247,7 +247,7 @@
     const x = c.getContext('2d'), w = c.width, h = c.height;
     const fs = Math.max(16, Math.round(w / 42)), pad = Math.round(fs * .6), bh = fs * 2 + pad * 3;
     x.fillStyle = 'rgba(44,43,43,.82)'; x.fillRect(0, h - bh, w, bh);
-    x.fillStyle = '#9A3334'; x.fillRect(0, h - bh, Math.round(fs * .35), bh);
+    x.fillStyle = '#9C3234'; x.fillRect(0, h - bh, Math.round(fs * .35), bh);
     const d = new Date(), dt = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     const l1 = a.tipo === 'CARREGAMENTO' ? 'CARREGAMENTO  •  ' + a.item : 'NF ' + nfTxt() + '  •  ' + (a.tipo === 'ITEM' ? 'SKU ' + a.sku + '  •  item ' + a.ix + '/' + (alvos.length - 1) : 'VOLUMES (' + vol + ')');
     const l2 = dt + '  •  ' + BASE.conf + '  •  ' + (a.tipo === 'CARREGAMENTO' ? 'Araucária' : (N.transp || ''));
