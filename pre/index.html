@@ -4,52 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#9A3334">
+<meta name="theme-color" content="#9C3234">
 <title>Pré-separação · Araucária Operações</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:#efecea;color:#2C2B2B;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  body{margin:0;background:#efecea;color:#282829;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
   main{max-width:760px;margin:auto;padding:12px 12px 90px}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
   .stat{background:#fff;border-radius:14px;padding:10px 6px;text-align:center}
-  .stat b{display:block;font-size:22px}.stat small{color:#606062;font-size:12px}
+  .stat b{display:block;font-size:22px}.stat small{color:#616162;font-size:12px}
   .aviso{background:#fbf1e2;border-left:4px solid #c88a2d;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 10px}
-  .aviso.err{background:#fbeaea;border-color:#9A3334}
-  .sec{color:#9A3334;font-weight:800;font-size:13px;letter-spacing:.5px;margin:14px 2px 8px;text-transform:uppercase}
+  .aviso.err{background:#fbeaea;border-color:#9C3234}
+  .sec{color:#9C3234;font-weight:800;font-size:13px;letter-spacing:.5px;margin:14px 2px 8px;text-transform:uppercase}
   .chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
-  .chips button{flex:none;border:0;border-radius:20px;padding:9px 14px;font:inherit;font-size:14px;background:#fff;color:#2C2B2B}
-  .chips button.on{background:#2C2B2B;color:#fff}
+  .chips button{flex:none;border:0;border-radius:20px;padding:9px 14px;font:inherit;font-size:14px;background:#fff;color:#282829}
+  .chips button.on{background:#282829;color:#fff}
   .busca{display:flex;gap:8px;margin:8px 0}
   .busca input{flex:1;border:0;border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;background:#fff}
   .ped{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px;border-left:5px solid #ddd;cursor:pointer}
   .ped.ok{border-left-color:#2e7d32}.ped.rev{border-left-color:#c88a2d}
   .ped .meio{flex:1;min-width:0}
   .ped .nome{font-weight:700;font-size:16px;line-height:1.25}
-  .ped .sku{display:inline-block;background:#9A3334;color:#fff;font-weight:800;border-radius:6px;padding:1px 7px;font-size:13px;margin:4px 6px 0 0}
-  .ped small{color:#606062;font-size:12px}
+  .ped .sku{display:inline-block;background:#9C3234;color:#fff;font-weight:800;border-radius:6px;padding:1px 7px;font-size:13px;margin:4px 6px 0 0}
+  .ped small{color:#616162;font-size:12px}
   .st{flex:none;font-size:12px;border-radius:8px;padding:4px 8px;background:#eee;color:#555;font-weight:600}
   .st.ok{background:#e3f3e6;color:#1d6b2f}.st.imp{background:#e3ecf7;color:#1b4e8f}.st.rev{background:#fbf1e2;color:#8a5a12}
-  .emp{font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px;background:#2C2B2B;color:#fff;margin-right:6px}
+  .emp{font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px;background:#282829;color:#fff;margin-right:6px}
   .card{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px}
   .topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .btn{border:0;border-radius:12px;padding:13px 16px;font:inherit;font-size:15px;font-weight:700;background:#9A3334;color:#fff;cursor:pointer}
-  .btn.sec2{background:#fff;color:#2C2B2B;border:1px solid #d6cccc}.btn.ok{background:#2e7d32}.btn:disabled{opacity:.4}
+  .btn{border:0;border-radius:12px;padding:13px 16px;font:inherit;font-size:15px;font-weight:700;background:#9C3234;color:#fff;cursor:pointer}
+  .btn.sec2{background:#fff;color:#282829;border:1px solid #d6cccc}.btn.ok{background:#2e7d32}.btn:disabled{opacity:.4}
   .btn.full{width:100%;margin-top:8px}
   .item{background:#fff;border:1px solid #eee;border-radius:14px;padding:12px;margin:8px 0}
   .item.feito{border-color:#2e7d32;background:#f4fbf5}
   .item .nome{font-size:18px;font-weight:800;line-height:1.25}
-  .item .skuG{display:inline-block;background:#9A3334;color:#fff;font-size:20px;font-weight:900;border-radius:8px;padding:2px 10px;margin:6px 8px 4px 0;letter-spacing:.5px}
+  .item .skuG{display:inline-block;background:#9C3234;color:#fff;font-size:20px;font-weight:900;border-radius:8px;padding:2px 10px;margin:6px 8px 4px 0;letter-spacing:.5px}
   .item .qtd{font-size:20px;font-weight:800}
-  .item .prov{font-size:13px;color:#606062;margin:6px 0}
-  .ok-t{color:#1d6b2f;font-weight:700}.err-t{color:#9A3334;font-weight:700}
+  .item .prov{font-size:13px;color:#616162;margin:6px 0}
+  .ok-t{color:#1d6b2f;font-weight:700}.err-t{color:#9C3234;font-weight:700}
   .hist{font-size:13px;border-top:1px solid #eee;padding:6px 0}
-  .hist a{color:#9A3334}
+  .hist a{color:#9C3234}
   #cam{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:20;color:#fff}
   #cam.on{display:flex}
-  #ctopo{background:#2C2B2B;padding:9px 12px;font-weight:700;font-size:15px;line-height:1.3}
+  #ctopo{background:#282829;padding:9px 12px;font-weight:700;font-size:15px;line-height:1.3}
   #ctopo small{display:block;font-weight:400;color:#ccc;font-size:12px}
   #cinfo{background:#1b5e20;font-size:13px;padding:6px 10px;text-align:center}
-  #cinfo.err{background:#9A3334}
+  #cinfo.err{background:#9C3234}
   #visor{position:relative;flex:1;min-height:0}
   video{width:100%;height:100%;object-fit:cover}
   #mira{position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px dashed rgba(255,255,255,.8);border-radius:12px;pointer-events:none}
@@ -57,14 +57,14 @@
   #trocar{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:9px 13px;font-size:14px;display:none}
   #cbase{display:flex;align-items:center;justify-content:space-between;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:#111;gap:10px}
   #cbase button.l{background:#444;color:#fff;border:0;border-radius:10px;padding:12px 14px;font-size:15px;min-width:96px}
-  #disparo{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#9A3334;flex:none}
+  #disparo{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#9C3234;flex:none}
   #ccont{min-width:96px;text-align:center;font-size:13px;color:#ddd}
-  #msg{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#9A3334;color:#fff;padding:10px 14px;border-radius:10px;font-size:15px;display:none;max-width:92%;text-align:center;z-index:30}
+  #msg{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#9C3234;color:#fff;padding:10px 14px;border-radius:10px;font-size:15px;display:none;max-width:92%;text-align:center;z-index:30}
   #msg.bom{background:#2e7d32}
-.kit{background:#2C2B2B;color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;letter-spacing:.5px;vertical-align:2px}
+.kit{background:#282829;color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;letter-spacing:.5px;vertical-align:2px}
 .fotoPed{width:56px;height:56px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid #eee;flex:0 0 56px;margin-right:10px}.ped{display:flex;align-items:center}.ped .meio{flex:1;min-width:0}.fotoItem{float:right;width:84px;height:84px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #eee;margin-left:10px}
 </style>
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link id="idv-fonte" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style id="idv-araucaria">html body,html body button,html body input,html body select,html body textarea{font-family:"Articulat CF","Manrope",Arial,Helvetica,sans-serif}html body{background-image:radial-gradient(circle at calc(100% + 70px) calc(100% + 70px),rgba(156,50,52,0) 0 148px,rgba(156,50,52,.9) 152px 170px,rgba(156,50,52,0) 175px),radial-gradient(circle at -40px 42%,rgba(156,50,52,0) 0 62px,rgba(156,50,52,.28) 65px 76px,rgba(156,50,52,0) 79px);background-repeat:no-repeat;background-attachment:fixed}</style></head>
 <body>
 <main id="tela">Carregando…</main>
 <div id="cam">
@@ -187,14 +187,14 @@
     $('tela').innerHTML =
       '<div class="stats"><div class="stat"><b>' + n('') + '</b><small>A separar</small></div><div class="stat"><b style="color:#2e7d32">' + (n('ok') + n('imp')) + '</b><small>Pré-separados</small></div><div class="stat"><b style="color:#1b4e8f">' + n('imp') + '</b><small>Impressos</small></div><div class="stat"><b style="color:#c88a2d">' + n('rev') + '</b><small>Em revisão</small></div></div>' +
       (ruins.length ? '<div class="aviso">⚠ Lista de ' + ruins.map(c => esc(c.empresa)).join(' e ') + ' não atualizou na última rodada: mostrando a lista anterior.</div>' : '') +
-      '<div class="aviso" style="background:#fff;border-color:' + (vivo ? '#2e7d32' : '#9A3334') + '">🖨 ' + seletorElgin() + ' <b>' + (vivo ? 'ligada' : 'desligada') + '</b> · Lista de ' + quando(L.atualizado) + ' · Você: <b>' + esc(L.operador) + '</b></div>' +
+      '<div class="aviso" style="background:#fff;border-color:' + (vivo ? '#2e7d32' : '#9C3234') + '">🖨 ' + seletorElgin() + ' <b>' + (vivo ? 'ligada' : 'desligada') + '</b> · Lista de ' + quando(L.atualizado) + ' · Você: <b>' + esc(L.operador) + '</b></div>' +
       '<div class="sec">Data de coleta</div><div class="chips">' + datas.map(d => '<button data-d="' + d + '" class="' + (d === dataSel ? 'on' : '') + '">' + dataBr(d) + ' (' + peds.filter(o => o.date === d).length + ')</button>').join('') + '</div>' +
       '<div class="busca"><input id="busca" placeholder="Envio, produto ou SKU" value="' + esc(busca) + '"><button class="btn sec2" id="recarregar" title="Atualizar a lista">↻ Atualizar</button><button class="btn" id="buscarml" title="Puxar os pedidos do Mercado Livre agora">⤓ Buscar no ML</button></div>' +
       (S && S.gestor ? gestao(doDia) : '') +
       '<div class="chips">' + [['todos', 'Todos'], ['falta', 'A separar'], ['ok', 'Pré-separados'], ['rev', 'Em revisão']].map(f => '<button data-f="' + f[0] + '" class="' + (filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>').join('') + '</div>' +
       (vis.map(o => {
         const p = partes(o), s = situ(o);
-        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '">' + fotoDe(o) + '<div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + (o.lines || []).map(l => l.kit ? '<span class="sku">SKU ' + esc(l.sku) + '</span><small style="color:#606062"> (' + (l.parts || []).map(t => esc((/·\s*([^·]+)$/.exec(t) || [])[1] || '')).join(', ') + ') </small>' : (l.parts || []).map(t => '<span class="sku">SKU ' + esc(((/·\s*([^·]+)$/.exec(t) || [])[1] || l.sku).trim()) + '</span>').join('')).join('') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
+        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '">' + fotoDe(o) + '<div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + (o.lines || []).map(l => l.kit ? '<span class="sku">SKU ' + esc(l.sku) + '</span><small style="color:#616162"> (' + (l.parts || []).map(t => esc((/·\s*([^·]+)$/.exec(t) || [])[1] || '')).join(', ') + ') </small>' : (l.parts || []).map(t => '<span class="sku">SKU ' + esc(((/·\s*([^·]+)$/.exec(t) || [])[1] || l.sku).trim()) + '</span>').join('')).join('') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
       }).join('') || '<div class="card">Nenhum envio aqui.</div>');
   }
   function eKit(o) { return ((o.lines || []).some(l => l.kit || (l.parts || []).length > 1) || /\bkit\b/i.test(o.name || '') || (o.lines || []).some(l => /\bkit\b/i.test(l.name || l.title || ''))) ? 1 : 0; }
@@ -220,7 +220,7 @@
     const o = atual, p = partes(o), conf = L.conferidos[o.id], imp = L.impressoes[o.id], tudo = p.every(x => itemOk(o, x));
     const fotoP = (prova[o.id] || {}).produto;
     $('tela').innerHTML = '<button class="btn sec2" onclick="history.back()">‹ Voltar</button>' +
-      '<div class="card" style="margin-top:10px"><div class="topo"><div><span class="emp">' + esc(o.company) + '</span><b>Envio ' + esc(o.id) + '</b><div style="font-size:13px;color:#606062;margin-top:4px">' + esc(o.client) + ' · Coleta ' + dataBr(o.date) + '</div></div><span class="st ' + situ(o) + '">' + ST[situ(o)] + '</span></div>' +
+      '<div class="card" style="margin-top:10px"><div class="topo"><div><span class="emp">' + esc(o.company) + '</span><b>Envio ' + esc(o.id) + '</b><div style="font-size:13px;color:#616162;margin-top:4px">' + esc(o.client) + ' · Coleta ' + dataBr(o.date) + '</div></div><span class="st ' + situ(o) + '">' + ST[situ(o)] + '</span></div>' +
       (o.revisao ? '<div class="aviso" style="margin-top:10px">Em revisão: ' + esc(o.revisao) + '. A conferência fica bloqueada até corrigir o cadastro.</div>' : '') +
       (conf ? '<div class="aviso" style="margin-top:10px;background:#e3f3e6;border-color:#2e7d32">✓ Pré-separado por <b>' + esc(conf.operador) + '</b> em ' + quando(conf.data) + '</div>' : '') + '</div>' +
       (!conf && !o.revisao && !tudo ? '<button class="btn full" id="camtudo" style="margin:10px 0">📷 Conferir com a câmera (bipa um item atrás do outro)</button>' : '') +
@@ -231,7 +231,7 @@
       '<div class="card">' + (conf ? '' :
         '<button class="btn full ' + (fotoP ? 'ok' : '') + '" id="fprod" ' + (!tudo || o.revisao ? 'disabled' : '') + '>' + (fotoP ? '✓ Foto do produto tirada (refazer)' : '📷 Foto final do produto') + '</button>' +
         '<button class="btn full ok" id="concluir" ' + (!tudo || !fotoP || o.revisao ? 'disabled' : '') + '>✓ Concluir pré-separação</button>') +
-        (conf && S && S.gestor ? '<button class="btn full sec2" id="reabrir">↺ Reabrir pré-separação (gestor)</button>' : '') + '<div style="margin:8px 0;font-size:14px">🖨 ' + seletorElgin() + '</div><button class="btn full sec2" id="imprimir" ' + (!conf ? 'disabled' : '') + '>🖨 ' + (imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? 'Reimprimir etiqueta' : 'Imprimir na Elgin') + '</button><div id="sit" style="font-size:13px;color:#606062;margin-top:6px">' + (imp ? 'Etiqueta: ' + esc({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin', uncertain: 'sem confirmação' }[imp.state] || imp.state) : '') + '</div></div>' +
+        (conf && S && S.gestor ? '<button class="btn full sec2" id="reabrir">↺ Reabrir pré-separação (gestor)</button>' : '') + '<div style="margin:8px 0;font-size:14px">🖨 ' + seletorElgin() + '</div><button class="btn full sec2" id="imprimir" ' + (!conf ? 'disabled' : '') + '>🖨 ' + (imp && ['sent', 'uncertain'].indexOf(imp.state) >= 0 ? 'Reimprimir etiqueta' : 'Imprimir na Elgin') + '</button><div id="sit" style="font-size:13px;color:#616162;margin-top:6px">' + (imp ? 'Etiqueta: ' + esc({ queued: 'na fila', claimed: 'na estação', sent: 'enviada à Elgin', uncertain: 'sem confirmação' }[imp.state] || imp.state) : '') + '</div></div>' +
       '<div class="card"><b>Histórico (quem fez e quando)</b><div id="hist">Carregando…</div></div>';
     api('historico', { envio: o.id }).then(r => { const h = $('hist'); if (!h) return; h.innerHTML = (r.linhas || []).map(l => '<div class="hist">' + esc(l.quando) + ' · <b>' + esc(l.operador) + '</b> · ' + esc(l.evento) + (l.sku ? ' · SKU ' + esc(l.sku) : '') + (l.codigo ? ' · lido ' + esc(l.codigo) : '') + (l.foto ? ' · <a href="' + esc(l.foto) + '" target="_blank">foto</a>' : '') + (l.obs ? ' · ' + esc(l.obs) : '') + '</div>').join('') || '<div class="hist">Nada registrado ainda.</div>'; }).catch(e => { const h = $('hist'); if (h) h.textContent = e.message; });
   }
@@ -302,7 +302,7 @@
   }
   function marca(c, l1) {
     const x = c.getContext('2d'), w = c.width, h = c.height, fs = Math.max(16, Math.round(w / 42)), pad = Math.round(fs * .6), bh = fs * 2 + pad * 3;
-    x.fillStyle = 'rgba(44,43,43,.82)'; x.fillRect(0, h - bh, w, bh); x.fillStyle = '#9A3334'; x.fillRect(0, h - bh, Math.round(fs * .35), bh);
+    x.fillStyle = 'rgba(44,43,43,.82)'; x.fillRect(0, h - bh, w, bh); x.fillStyle = '#9C3234'; x.fillRect(0, h - bh, Math.round(fs * .35), bh);
     const d = new Date(), dt = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     x.fillStyle = '#fff'; x.font = '700 ' + fs + 'px Arial'; x.fillText(l1, pad * 2, h - bh + pad + fs * .85);
     x.font = '400 ' + Math.round(fs * .85) + 'px Arial'; x.fillText(dt + '  •  ' + (L.operador || '') + '  •  ' + atual.company, pad * 2, h - bh + pad * 2 + fs * 1.8);
