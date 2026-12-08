@@ -163,7 +163,13 @@
   }
   function home() {
     history.replaceState({ s: '' }, '');
-    document.getElementById('tela').innerHTML = '<h1>Olá, ' + esc(String(S.nome).split(' ')[0]) + '!</h1><p class="sub">Escolha o aplicativo</p><p id="aviso"></p><div class="apps">' + HOME().map(bloco).join('') + '</div>';
+    document.getElementById('tela').innerHTML = '<h1>Olá, ' + esc(String(S.nome).split(' ')[0]) + '!</h1><p class="sub">Escolha o aplicativo</p><p id="aviso"></p><div class="apps">' + HOME().map(bloco).join('') + '</div>' + (S.gestor ? '<div class="usr" style="max-width:908px;margin-top:22px"><b>📢 Falar na expedição</b><p class="sub" style="margin:6px 0 10px">O texto é falado em voz alta nos PCs da expedição (até 1 minuto).</p><div class="lin"><input id="falaTxt" class="inp" style="flex:1;min-width:220px" maxlength="300" placeholder="Ex.: Prioridade para os pedidos da Jadlog" onkeydown="if(event.key===\'Enter\')falar()"><button class="btn" onclick="falar()">Enviar</button></div><div class="erro" id="falaMsg"></div></div>' : '');
+  }
+  async function falar() {
+    const i = document.getElementById('falaTxt'), m = document.getElementById('falaMsg'), tx = i.value.trim();
+    if (!tx) { m.textContent = 'Escreva a mensagem.'; return; }
+    m.textContent = 'Enviando…';
+    try { await api('falar', { tk: S.token, texto: tx }); i.value = ''; m.textContent = '✓ Enviado. Vai ser falado na expedição em até 1 minuto.'; } catch (e) { m.textContent = e.message; }
   }
   function sub(k, push) {
     const s = SUB[k]; if (push) history.pushState({ s: k }, '');
