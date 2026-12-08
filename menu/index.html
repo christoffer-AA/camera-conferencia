@@ -72,6 +72,7 @@
   const EST = 'https://script.google.com/macros/s/AKfycbw6xROT1p9QFORfLjTqvwJcnATH0PBvRv1bqktFUnOhmThZr5wmaZ2t6a3_pUZhjnkcJw/exec';
   const MODS = { pre: 'Pré-separação', rec: 'Recebimento', alo: 'Alocação', mapa: 'Mapa 2D / 3D', inv: 'Inventário', dev: 'Devoluções', conf: 'Conferência' };
   const I = {
+    est: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8 10.5h5M10.5 8v5"/>',
     pre: '<path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 16l2 2 4-4"/>',
     rec: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
     alo: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
@@ -125,9 +126,10 @@
       { id: 'alo', t: 'Alocação', d: 'Guardar volume na vaga pelo QR', u: EST + '?modulo=alocacao' },
       { id: 'mapa', t: 'Mapa 2D / 3D', d: 'As 332 vagas do galpão', u: EST + '?modulo=mapa' },
       { id: 'inv', t: 'Inventário', d: 'Contagem por vaga e SKU', u: EST + '?modulo=inventario' },
+      { id: 'est', t: 'Estoque', d: 'Consultar saldo no Tiny pelo SKU', u: EST + '?modulo=estoque', livre: 1 },
       { id: 'dev', t: 'Devoluções', d: 'Entrada, quarentena e reclamações', sub: 'dev' },
       { id: 'conf', t: 'Conferência expedição', d: 'Bipar DANFE, fotos e coleta', sub: 'conf', dest: 1 }
-    ].filter(a => pode(a.id));
+    ].filter(a => (a.livre && !!S) || pode(a.id));
     if (S && S.gestor) h.push({ id: 'cfg', t: 'Configurações', d: 'Usuários, permissões, impressoras e módulos', cfg: 1 });
     return h;
   }
