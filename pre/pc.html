@@ -128,8 +128,8 @@
     if (enchendo || !L) return; enchendo = true;
     try {
       for (let i = 0; i < 8; i++) {
-        const falta = (L.pedidos || []).some(o => partes(o).some(x => !x.ean)); if (!falta) break;
-        const r = await api('eans'); const ant = Object.keys(L.eans || {}).length;
+        const falta = (L.pedidos || []).some(o => o.revisao || partes(o).some(x => !x.ean)); if (!falta) break;
+        const r = await api('eans'); if (r.atualizou) { msg('SKU encontrado no Tiny: lista atualizada', 2500, true); enchendo = false; await carregar(); return; } const ant = Object.keys(L.eans || {}).length;
         L.eans = Object.assign(L.eans || {}, r.eans || {}); if (Object.keys(L.eans).length === ant) break;
         try { localStorage.setItem('pre_L', JSON.stringify(L)); } catch (e) { }
         if (atual) detalhe();
