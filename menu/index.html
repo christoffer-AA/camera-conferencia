@@ -251,6 +251,57 @@
   }
   // senha toda vez que o app é aberto (nova aba, app instalado reaberto, navegador fechado)
   try { if (!sessionStorage.getItem('op_ok')) guardar(null); } catch (e) { }
+
+  // ---------- leitor de etiqueta para as telas do Apps Script (a câmera não abre dentro delas) ----------
+  (function () {
+    let ov = null, alvo = null, idPed = '', stream = null, vivo = false, tentados = new Set(), pausado = false;
+    function fechar() { vivo = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; if (ov) ov.remove(); ov = null; }
+    function aviso(t) { const a = ov && ov.querySelector('.scn-aviso'); if (a) a.textContent = t; }
+    function quadro(v) { const k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .85).split(',')[1]; }
+    function responder(m) { try { alvo && alvo.postMessage(Object.assign({ id: idPed }, m), '*'); } catch (e) { } }
+    async function abrir(titulo) {
+      fechar();
+      ov = document.createElement('div');
+      ov.innerHTML = '<div class="scn-caixa"><div class="scn-topo"><b>' + (titulo || 'Ler etiqueta') + '</b><button class="scn-x">✕ Fechar</button></div><div class="scn-video"><video playsinline muted></video><div class="scn-alvo"></div><div class="scn-linha"></div></div><div class="scn-aviso">Abrindo a câmera…</div><div class="scn-dig"><input placeholder="Ou digite / bipe o número"><button class="scn-ok">Buscar</button></div></div>';
+      ov.className = 'scn-ov'; document.body.appendChild(ov);
+      ov.querySelector('.scn-x').onclick = () => { responder({ tipo: 'araucaria-scan-cancelado' }); fechar(); };
+      const inp = ov.querySelector('input'), env = () => { const v = inp.value.trim(); if (v) { pausado = true; aviso('Procurando a venda…'); responder({ tipo: 'araucaria-scan-codigos', codigos: [v], foto: null, digitado: true }); } };
+      ov.querySelector('.scn-ok').onclick = env; inp.onkeydown = e => { if (e.key === 'Enter') env(); };
+      const v = ov.querySelector('video');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        v.srcObject = stream; await v.play();
+      } catch (e) { aviso('Câmera bloqueada: libere a câmera para este app nas permissões do navegador e tente de novo. Enquanto isso, digite o número.'); return; }
+      if (!('BarcodeDetector' in window)) { aviso('Este navegador não lê código pela câmera. Digite o número.'); return; }
+      let fm = []; try { fm = await BarcodeDetector.getSupportedFormats(); } catch (e) { }
+      const det = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'data_matrix', 'code_39', 'itf', 'ean_13'].filter(x => !fm.length || fm.includes(x)) });
+      vivo = true; tentados = new Set(); pausado = false; aviso('Aponte para o código de barras ou QR da etiqueta. Fica aberta até achar a venda.');
+      const inicio = Date.now();
+      while (vivo) {
+        if (!pausado) {
+          let novos = [];
+          try { (await det.detect(v)).forEach(b => { const x = String(b.rawValue || '').trim(); if (x && x !== '83702602' && !tentados.has(x)) novos.push(x); }); } catch (e) { }
+          if (novos.length) {
+            await new Promise(r => setTimeout(r, 300));
+            try { (await det.detect(v)).forEach(b => { const x = String(b.rawValue || '').trim(); if (x && x !== '83702602' && !tentados.has(x) && !novos.includes(x)) novos.push(x); }); } catch (e) { }
+            novos.forEach(x => tentados.add(x)); pausado = true; aviso('Código lido. Procurando a venda…');
+            if (navigator.vibrate) navigator.vibrate(80);
+            responder({ tipo: 'araucaria-scan-codigos', codigos: novos, foto: quadro(v) });
+          } else if (Date.now() - inicio > 10000) aviso('Ainda procurando… aproxime, evite o reflexo do plástico, ou digite o número.');
+        }
+        await new Promise(r => setTimeout(r, 180));
+      }
+    }
+    window.addEventListener('message', e => {
+      const m = e.data || {};
+      if (m.tipo === 'araucaria-scan') { alvo = e.source; idPed = m.id; try { e.source.postMessage({ tipo: 'araucaria-scan-ok', id: m.id }, '*'); } catch (x) { } abrir(m.titulo); }
+      else if (m.id === idPed && m.tipo === 'araucaria-scan-continuar') { pausado = false; aviso(m.aviso || 'Não achei a venda. Continue apontando para outro código da etiqueta.'); }
+      else if (m.id === idPed && m.tipo === 'araucaria-scan-fim') fechar();
+    });
+    const st = document.createElement('style');
+    st.textContent = '.scn-ov{position:fixed;inset:0;background:#000d;z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}.scn-caixa{background:#1d1d1f;color:#fff;border-radius:18px;width:100%;max-width:720px;padding:14px;font-family:inherit}.scn-topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px}.scn-topo button,.scn-dig button{background:#9c3234;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700}.scn-video{position:relative;border-radius:14px;overflow:hidden;background:#000}.scn-video video{width:100%;display:block;max-height:62vh;object-fit:cover}.scn-alvo{position:absolute;inset:20% 8%;border:3px solid #fff9;border-radius:14px}.scn-linha{position:absolute;left:10%;right:10%;height:2px;background:#e33;top:50%;animation:scnl 1.6s ease-in-out infinite alternate}@keyframes scnl{from{top:24%}to{top:76%}}.scn-aviso{margin:10px 2px;font-size:15px;color:#ddd;min-height:22px}.scn-dig{display:flex;gap:8px}.scn-dig input{flex:1;border-radius:10px;border:1px solid #555;background:#2a2a2c;color:#fff;padding:10px 12px;font:inherit}';
+    document.head.appendChild(st);
+  })();
   S && S.token ? iniciar() : telaLogin();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>
