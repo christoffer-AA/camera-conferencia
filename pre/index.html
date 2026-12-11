@@ -180,7 +180,7 @@
     const n = k => doDia.filter(o => situ(o) === k).length;
     let vis = doDia.filter(o => filtro === 'todos' || (filtro === 'falta' ? !L.conferidos[o.id] && !o.revisao : filtro === 'ok' ? !!L.conferidos[o.id] : !!o.revisao));
     if (busca) { const b = busca.toLowerCase(); vis = vis.filter(o => (o.id + ' ' + o.name + ' ' + JSON.stringify(o.lines)).toLowerCase().indexOf(b) >= 0); }
-    vis = vis.map((o, i) => [o, i]).sort((x, y) => (eKit(y[0]) - eKit(x[0])) || (x[1] - y[1])).map(x => x[0]);
+    vis = vis.map((o, i) => [o, i]).sort((x, y) => ((!!L.conferidos[x[0].id]) - (!!L.conferidos[y[0].id])) || (eKit(y[0]) - eKit(x[0])) || (x[1] - y[1])).map(x => x[0]);
     const contas = Object.values(L.contas || {}).filter(c => c.empresa);
     const ruins = contas.filter(c => !c.ok);
     const vivo = L.estacao && Date.now() - L.estacao < 3 * 60000;
