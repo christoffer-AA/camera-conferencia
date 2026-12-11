@@ -210,6 +210,7 @@
     if (e.target.id === 'recarregar') { $('tela').insertAdjacentHTML('afterbegin', '<div class="aviso">Atualizando…</div>'); return carregar(); }
   });
   document.addEventListener('input', e => { if (e.target.id === 'busca') { busca = e.target.value; clearTimeout(lista.t); lista.t = setTimeout(() => { lista(); const b = $('busca'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }, 350); } });
+  window.voltarLista = () => { fecharCam(); const v = history.state && history.state.d; atual = null; lista(); if (v) history.back(); };
   window.addEventListener('popstate', () => { fecharCam(); if (atual) { atual = null; lista(); } });
 
   // ---------- envio ----------
@@ -218,7 +219,7 @@
   function detalhe() {
     const o = atual, p = partes(o), conf = L.conferidos[o.id], imp = L.impressoes[o.id], tudo = p.every(x => itemOk(o, x));
     const fotoP = (prova[o.id] || {}).produto;
-    $('tela').innerHTML = '<button class="btn sec2" onclick="history.back()">‹ Voltar</button>' +
+    $('tela').innerHTML = '<button class="btn sec2" onclick="voltarLista()">‹ Voltar</button>' +
       '<div class="card" style="margin-top:10px"><div class="topo"><div><span class="emp">' + esc(o.company) + '</span><b>Envio ' + esc(o.id) + '</b><div style="font-size:13px;color:#606062;margin-top:4px">' + esc(o.client) + ' · Coleta ' + dataBr(o.date) + '</div></div><span class="st ' + situ(o) + '">' + ST[situ(o)] + '</span></div>' +
       (o.revisao ? '<div class="aviso" style="margin-top:10px">Em revisão: ' + esc(o.revisao) + '. A conferência fica bloqueada até corrigir o cadastro.</div>' : '') +
       (conf ? '<div class="aviso" style="margin-top:10px;background:#e3f3e6;border-color:#2e7d32">✓ Pré-separado por <b>' + esc(conf.operador) + '</b> em ' + quando(conf.data) + '</div>' : '') + '</div>' +
