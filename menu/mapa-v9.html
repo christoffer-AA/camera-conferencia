@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer">
+<title>Araucária · Mapa do estoque · Prévia V9</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#222c3b;font:14px "Segoe UI",sans-serif;--wine:#811e37;--line:#dde1e7}
+header,.row,form,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:linear-gradient(115deg,#58152c,#892039);color:white;padding:17px 3%;gap:15px}
+h1,h2,h3,p{margin:0}h1{font-size:21px;letter-spacing:-.6px}h2{font-size:24px}h3{font-size:15px}
+.brand{font-weight:700;letter-spacing:2px;font-size:12px;border-right:1px solid #ffffff50;padding:6px 18px 6px 0}
+.tag{font-size:12px;padding:6px 11px;border-radius:20px;background:#ffffff18;border:1px solid #ffffff40}
+.push{margin-left:auto}main{max-width:1680px;margin:auto;padding:22px 3%}
+button,input,select{font:inherit;color:inherit;border:1px solid #d7dce3;background:white;padding:10px 13px;border-radius:8px;min-height:40px}
+button,select{cursor:pointer;font-weight:600}button:hover{background:#f5eaee;border-color:#983b56}button:disabled{opacity:.4;cursor:default}
+button.on,.primary,.primary:hover{background:var(--wine);color:white;border-color:var(--wine)}
+form{flex:1;min-width:min(365px,100%)}input{min-width:120px;flex:1;font-size:16px}
+nav{gap:3px;padding:4px;background:#e5e8ee;border-radius:11px}nav button{background:transparent;border:none}
+nav .on{background:white;color:var(--wine);box-shadow:0 1px 4px #23334720}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:16px;margin:17px 0}
+article,aside,section{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 3px 9px #25334706}
+article{display:flex;flex-direction:column}.tools,footer{padding:14px 16px}.tools{border-bottom:1px solid var(--line)}.tools button{padding:7px 11px}
+#stage{position:relative;flex:1;display:grid;align-items:center;overflow:hidden;min-height:330px;background:radial-gradient(#dce1e8 .8px,transparent 1px) 0 0/16px 16px,#fbfcfd;touch-action:none;cursor:grab;user-select:none}
+#stage svg{width:100%;display:block;transform-origin:center;overflow:visible}
+[data-id]{cursor:pointer}[data-id]:hover{filter:brightness(.86)}svg text{pointer-events:none}
+footer{border-top:1px solid var(--line);font-size:12px;gap:14px;color:#455165}
+footer i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px;border-radius:3px}
+aside{padding:20px}.over{color:#737c8c;font-size:11px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}
+aside h2{margin:9px 0;color:var(--wine);font-variant-numeric:tabular-nums}
+p,small{line-height:1.5;color:#586478}hr{border:none;border-top:1px solid var(--line);margin:16px 0}
+#rack{display:grid;grid-template-columns:28px repeat(5,1fr);align-items:center;gap:3px;font-size:12px;text-align:center;margin:12px 0}
+#rack button{border-radius:3px;padding:0;min-height:30px;border:none;border-bottom:3px solid #ff5a00;border-left:2px solid #1f4e9c}
+#rack .pick{background:#ffcf49!important;color:#35290c;outline:2px solid #48310b;z-index:1}
+#detail{min-height:74px;background:#f5f6f9;border-radius:8px;padding:12px;line-height:1.6;font-size:13px}
+section{padding:17px 19px}#streets{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+#streets button{text-align:left;font-weight:400;padding:12px}#streets strong{font-size:15px}#streets small{display:block;margin-top:6px}
+#streets .active{border-color:var(--wine);background:#fff7f9}#streets b{float:right}
+#msg{color:#9c233c;font-weight:600;margin-top:7px}#msg:empty{display:none}
+#warning{margin:14px 0;font-size:13px}.demo{background:#fff0c5;color:#764900;padding:8px;border-radius:6px;font-weight:600}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:18px}aside hr{display:none}#stage{min-height:0}#streets{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){header{gap:8px}.brand{font-size:10px;padding-right:8px}h1{font-size:17px}header .tag{margin:0}main{padding:12px 3%}nav{width:100%}nav button{flex:1;padding:8px 4px}.tools{gap:5px;padding:9px}.tools button{padding:6px 10px}aside{display:block;padding:14px}aside hr{display:block}#stage{height:285px}#stage svg{width:165%;margin-left:-32.5%}#streets{gap:6px}section{padding:12px}#streets b{float:none;display:block}#rack button{min-height:39px}}
+@media(max-width:640px){.tools select{font-size:13px;padding:6px 3px;flex:1;min-width:0}.tools button{padding:6px 8px;font-size:13px}.tools{padding:6px;gap:4px}#stage{height:265px}#stage svg{width:190%;margin-left:-45%}#rotate:not([hidden]){display:flex;gap:3px}#level:disabled{display:none}}
+#allocation{margin-bottom:14px}
+#rank{display:flex;gap:10px;margin:10px 0;flex-wrap:wrap}
+#rank button{display:flex;align-items:center;gap:10px;flex:1;white-space:nowrap;justify-content:space-between;background:#f8fafb}
+#rank button:first-child{border-color:#389389;background:#edf9f6}
+#rank button.chosen{outline:2px solid var(--wine)}
+#rank span{color:#16665d;font-size:12px}
+#guide{color:#075c56;font-weight:600;font-size:13px}
+.trip{background:#edf8f6;border-top:1px solid #dce5ea;padding:10px 14px}
+.trip select{min-height:32px;font-size:13px;padding:6px}
+.trip input{min-width:0;min-height:0;accent-color:#00746a}
+.trip label{display:flex;gap:4px;align-items:center}
+#stage{background:linear-gradient(#f9fbfd,#eff3f7)}
+#stage svg{max-height:65vh}
+#allocation select{font-size:13px}
+@media(max-width:640px){#allocation select{margin:0;flex:1;min-width:0;padding:4px}#rank button{padding:8px;gap:4px}#stage svg{max-height:none}.trip{gap:6px}.tools button{padding:5px}#zoomLoad{font-size:12px}}
+#allocation{scroll-margin-top:10px}
+#cargo{display:grid;grid-template-columns:1.4fr repeat(4,1fr) 1.1fr;gap:12px;border:0;background:#f3f6fa;padding:15px;border-radius:12px;margin:15px 0 9px;min-width:0}
+#cargo label{display:grid;gap:6px;font-size:13px;font-weight:600;min-width:0}
+#cargo input,#cargo select{width:100%;min-width:0;font-size:15px;font-weight:500;margin:0}
+#cargo input:invalid{border-color:#b02442;background:#fff6f7}
+#fitInfo:not(:empty){font-size:13px;line-height:1.6;border-left:3px solid #34817c;padding-left:10px;margin-top:10px}
+#summary{margin-top:10px;font-size:13px}
+#rank{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#rank button{display:grid;grid-template-columns:100%;justify-content:stretch;white-space:normal;gap:4px;padding:15px;text-align:left}
+#rank button:hover{border-color:var(--wine)}
+#rank .addr{font-size:20px;color:var(--wine)}
+#rank small{font-size:13px}
+.meter,.meter i{display:block;background:#dae3ea;border-radius:10px;height:6px;margin:3px 0}
+.meter i{background:#237d76}
+#reason{font-size:13px;font-weight:600;color:#2c4553}
+@media(max-width:1000px){#cargo{grid-template-columns:repeat(3,minmax(0,1fr))}#rank{grid-template-columns:repeat(auto-fit,minmax(225px,1fr))}}
+@media(max-width:640px){#cargo{grid-template-columns:1fr 1fr;padding:10px;gap:8px}#cargo label{font-size:12px}#cargo input,#cargo select{padding:6px;font-size:16px}#rank{grid-template-columns:1fr}#allocation .row{gap:6px}#jump{min-height:36px}}
+@media(max-width:640px){#allocation>.row:first-child{display:grid;grid-template-columns:1fr 1fr}#allocation>.row:first-child select{width:100%}#allocation>.row:first-child .demo{font-size:12px;text-align:center}}
+#heatPanel{margin-top:14px;scroll-margin-top:8px}
+#heatPanel h2{font-size:21px}
+#heatPanel select,#heatPanel button{font-size:13px}
+#heatLayout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:24px}
+#heatLayout>div{min-width:0}
+#heatGrid{overflow:auto;padding:4px 3px 8px}
+.matrix{display:grid;grid-template-columns:27px repeat(24,minmax(25px,1fr));min-width:685px;gap:3px;align-items:center;font-size:11px;text-align:center}
+.matrix b{font-size:12px;color:#546378}
+#heatGrid button{border:0;border-radius:4px;padding:0;min-height:26px;font-size:12px;position:relative;background:var(--shade);color:var(--ink)}
+#heatGrid button.flag{box-shadow:inset 0 0 0 2px #24233a}
+#heatGrid button.current,#heatGrid button:hover{outline:3px solid #6029c6;z-index:1}
+#heatGrid button:disabled{opacity:1;color:#596578;background:#edf0f5}
+#heatGrid .row,.matrix b[style]{position:sticky;left:0;z-index:2;background:white}
+#heatGrid .row{margin:9px 0 4px;font-weight:700;color:#394862}
+#metrics{margin:14px 0 18px;gap:8px}
+#metrics div{background:#f5f7fa;flex:1;padding:10px 12px;border-left:5px solid var(--shade);border-radius:6px;min-width:145px}
+#metrics b{font-size:19px;margin-right:6px}
+#metrics small{display:block}
+#analysisPane{border-left:1px solid #dce1e8;padding-left:18px}
+#compare{border-radius:10px;background:#f0f6f6;padding:13px;margin:10px 0;line-height:1.55}
+#compare h3{font-size:18px}
+#compare .row{margin:8px 0;gap:5px}
+#compare button{flex:1;padding:6px;min-height:34px}
+#compare strong{color:#00655e}
+#improveOnly{flex:none;min-width:0;min-height:0;accent-color:#811e37}
+#opportunities{max-height:300px;overflow:auto;margin-top:8px}
+#opportunities button{width:100%;text-align:left;border-radius:0;border-width:0 0 1px 4px;border-left-color:var(--shade);padding:8px 10px}
+#opportunities .active{background:#f5edf2}
+#heatPanel details{border-top:1px solid #dde2e9;margin-top:14px;padding-top:12px}
+#heatPanel summary{cursor:pointer;font-weight:600}#heatPanel p{margin-top:6px}
+#heatInfo:not(:empty){padding:8px;background:#f4eef9;border-radius:7px;margin-top:10px}
+@media(max-width:1120px){#heatLayout{grid-template-columns:1fr}#analysisPane{border:none;padding:0}#metrics div{min-width:128px}}
+@media(max-width:640px){#heatPanel .push{margin-left:0}#heatPanel{padding:10px}#heatPanel .row{gap:6px}#metrics div{padding:6px;font-size:12px}#metrics b{font-size:16px}#heatGrid button{min-height:32px}#heatPanel select{padding:5px}}
+#costControls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:14px 0;background:#f2f5f9;border-radius:10px;padding:12px}
+#costControls label{display:grid;min-width:0;gap:5px;font-size:12px;font-weight:600}
+#costControls input,#costControls select{width:100%;min-width:0;padding:8px;font-size:14px}
+#costControls input:invalid{border-color:#b42b3c}
+#balance{padding:12px 15px;background:#154c49;border-radius:10px;color:white;font-size:14px;display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#balance b{font-size:19px}#balance .loss{color:#ffd3ba}
+#compare dl{display:grid;grid-template-columns:1fr auto;gap:3px;font-size:13px;margin:8px 0}
+#compare dd{text-align:right;margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#compare .negative{color:#9a273a}
+#compare .result{border-top:1px solid #c2d7d6;padding-top:6px}
+#opportunities{max-height:240px}
+@media(max-width:1050px){#costControls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){#costControls{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:8px}#costControls input{font-size:16px}#balance{display:grid;gap:5px}}
+#heatGrid button.unreachable{background-image:repeating-linear-gradient(135deg,transparent 0 5px,#34344a33 5px 8px)}
+#schedule{border:0;border-radius:16px;color:inherit;width:min(1240px,96vw);max-width:96vw;max-height:94vh;padding:0;box-shadow:0 20px 80px #101e3655}
+
+#schedule .rates{grid-template-columns:repeat(3,minmax(0,1fr));background:#f1f5f9;padding:12px;border-radius:10px;align-items:end}
+#options8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+#options8 button{display:grid;gap:5px;text-align:left;white-space:normal;padding:10px;color:#28405a;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#options8 button[aria-pressed=true]{outline:2px solid #136862;outline-offset:-2px}
+#options8 .winner{background:#e3f6ee;color:#105749}
+#options8 strong{font-size:17px}
+#advice .lead8{font-size:16px;color:#114f49}
+#advice small{color:inherit;font-weight:400}
+@media(max-width:680px){#options8,#schedule .rates{grid-template-columns:repeat(2,minmax(0,1fr))}#schedule .rates label:last-child{grid-column:1/-1}#options8 strong{font-size:14px}}
+#schedule::backdrop{background:#14213299}
+.planTop{position:sticky;top:0;z-index:5;padding:16px 22px;background:white;border-bottom:1px solid var(--line)}
+.planTop h2{margin-top:4px}.planBody{padding:16px 22px}
+#planContext{gap:8px;color:#48556b;font-size:13px}
+#planContext span{background:#f0f3f7;border-radius:6px;padding:6px 9px}
+.planFields{display:grid;grid-template-columns:1.4fr 1.1fr repeat(3,1fr);gap:12px;margin:16px 0}
+.planFields label{min-width:0;display:grid;gap:5px;color:#49566b;font-size:12px;font-weight:600}
+.planFields input,.planFields select{min-width:0;width:100%;padding:8px;color:#263347;font-size:14px}
+.planFields input:invalid{border-color:#b82341}
+#totals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 16px}
+#totals div{border-radius:10px;padding:13px;background:#f1f5f9;color:#435069;font-size:13px}
+#totals b{display:block;color:#25334b;font-size:22px;margin:4px 0}
+#totals div:last-child{background:#124e4b;color:#e5fffa}
+#totals div:last-child b{color:white}
+#totals p{grid-column:1/-1}
+#sequence{font-variant-numeric:tabular-nums}
+#sequence h3{font-size:16px}
+#sequence .scroll{max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+#sequence table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px;white-space:nowrap}
+#sequence td,#sequence th{padding:10px;border-bottom:1px solid #e5eaf0}
+#sequence th{position:sticky;top:0;background:#eef2f7;font-size:12px;color:#415069;z-index:1}
+#sequence tr:hover{background:#f6faf9}
+#sequence td:nth-child(n+5),#sequence th:nth-child(n+5){text-align:right}
+#sequence td:nth-child(7){font-weight:700;color:#06665d}
+#sequence small{display:block;font-size:12px}
+#sequence button{padding:5px 8px;min-height:30px;color:var(--wine);border-color:#e3ced6}
+#sequence .order{background:#f4e9ee;padding:5px 8px;border-radius:6px;color:var(--wine)}
+#sequence .strip{display:flex;gap:2px;margin:10px 0;height:12px;overflow:hidden;border-radius:4px}
+.strip i{background:#16786e;min-width:1px}
+.strip i:nth-child(even){background:#5caea0}
+#timeRules{margin:14px 0;color:#475469}
+#timeRules summary{cursor:pointer;font-weight:600}#timeRules p{margin:7px 0}
+#planAgain{margin-top:6px}
+@media(max-width:960px){.planFields{grid-template-columns:repeat(3,1fr)}#totals{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){
+.planTop,.planBody{padding:12px}.planTop h2{font-size:18px}.planTop .over{font-size:9px}.planTop button{padding:5px 9px}
+.planFields{grid-template-columns:1fr 1fr;gap:8px}.planFields label:first-child{grid-column:1/-1}
+#totals b{font-size:17px}#totals div{padding:9px;font-size:12px}
+#sequence .scroll{max-height:54vh;border:0}#sequence table,#sequence tbody{display:block;white-space:normal}
+#sequence thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#sequence tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+#sequence td,#sequence td:nth-child(n+5){border:0;padding:0;text-align:left;white-space:normal}
+#sequence td:nth-child(3),#sequence td:last-child{grid-column:1/-1}
+#sequence td:nth-child(n+4):not(:last-child)::before{content:attr(data-title);display:block;color:#63728a;font-size:11px}
+#sequence td:last-child button{width:100%}
+}#schedule{width:min(1360px,96vw)}
+.planFields{grid-template-columns:.8fr 1.45fr 1fr 1fr 1fr 1.1fr}
+.lane,.axis{display:grid;grid-template-columns:85px 1fr 190px;align-items:center;gap:10px;margin:7px 0}
+.lane b{color:var(--team)}.lane small{text-align:right}
+.track{height:30px;position:relative;background:repeating-linear-gradient(90deg,#e8edf2 0,#e8edf2 calc(10% - 1px),#cbd5de calc(10% - 1px),#cbd5de 10%);border-radius:5px}
+#sequence .track button{position:absolute;top:0;height:100%;min-width:0;padding:0;overflow:hidden;border:1px solid white;border-radius:4px;background:var(--team);color:white;font-size:11px}
+#sequence .track button:hover{filter:brightness(1.3)}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:#53637a;margin:12px 200px 0 95px}
+.checked{font-size:12px;color:#0b6255;background:#e4f6f1;padding:6px 9px;border-radius:6px}
+.picker{margin:13px 0 5px}
+#teamFilter{font-size:13px;min-height:32px;padding:5px 9px}
+#sequence .highlight{background:#fff3cb}
+#sequence .order{color:white;background:var(--team)}
+#sequence details summary{font-size:12px;color:#496179;cursor:pointer;margin-top:3px}
+#sequence .scroll{max-height:35vh}
+@media(max-width:1100px){.planFields{grid-template-columns:repeat(3,minmax(0,1fr))}.lane{grid-template-columns:72px 1fr 165px}.axis{margin:10px 175px 0 82px}}
+@media(max-width:680px){.planFields{grid-template-columns:1fr 1fr}.planFields label:first-child{grid-column:auto}.lane{grid-template-columns:1fr 1fr;gap:4px}.track{grid-column:1/-1;grid-row:2}.axis{margin:9px 0 0}.lane small{white-space:nowrap}#sequence .scroll{max-height:55vh}#sequence .push{margin-left:0}#sequence td:nth-child(3){grid-column:1/-1}}
+#timeRules p{line-height:1.55}
+@media(max-width:680px){#schedule #sortPlan{font-size:12px;padding:5px}.timeCanvas{overflow-x:auto;padding-bottom:4px}.timeCanvas .axis,.timeCanvas .lane{min-width:660px}.timeCanvas .lane{grid-template-columns:1fr 1fr}.timeCanvas .lane b{position:sticky;left:0;width:100px;background:white}}
+#expand9,#tune9,.short9{display:none}
+@media(max-width:1100px),(pointer:coarse){
+ body{touch-action:manipulation}
+ header{padding:9px 3%;gap:8px}
+ header svg{width:26px;height:26px}
+ header .tag{margin-left:auto;font-size:11px}
+ main{padding:10px 2%}
+ main>.row:first-child{gap:7px}
+ #search{flex-wrap:nowrap;min-width:0;gap:6px}
+ #query{min-width:0;width:100%}
+ #search button{padding:8px}
+ main button,#schedule button:not([data-priority]),main select,#schedule select,main input:not([type=checkbox]),#schedule input{min-height:44px}
+ main input:not([type=checkbox]),#schedule .planFields input,#cargo input,#costControls input{font-size:16px}
+ #source{min-width:0;max-width:100%}
+ nav{order:3;flex-basis:100%;padding:3px}
+ nav button{flex:1;padding:6px 2px}
+ .layout{grid-template-columns:minmax(0,1fr);margin:10px 0}
+ .tools{gap:5px;padding:6px}
+ .tools button,#expand9{min-width:44px;padding:5px 8px}
+ .tools select{min-width:0;max-width:100%;padding:4px}
+ #expand9{display:block;background:#115e59;color:white}
+ #stage{height:clamp(215px,44vh,550px);min-height:0;flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #stage svg{width:100%;height:100%;margin:0;max-height:none}
+ .actions9{gap:6px;margin-top:7px!important}
+ .actions9 button{flex:auto;padding:6px}
+ .actions9 small{display:none}
+ #schedule{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0;margin:0;overscroll-behavior:contain}
+ .planTop{padding:8px 3%;flex-wrap:nowrap}
+ .planBody{padding:10px 3% max(20px,env(safe-area-inset-bottom))}
+ .planFields{margin:8px 0;align-items:end}
+ #tune9{display:block;width:100%;margin:8px 0;color:#115e59}
+ #schedule:not(.tuning9) .rates,#schedule:not(.tuning9) .planFields label:nth-child(n+4){display:none}
+ #advice{padding:12px}
+ #reset8:disabled{display:none}
+ #sequence .scroll{max-height:none}
+ #options8 button{padding:8px;min-width:0}
+ #schedule #sortPlan{font-size:14px}
+ #schedule .planFields select{padding:5px}
+ #planContext{gap:4px}
+ #planContext span{font-size:11px}
+ #schedule .planFields label{min-width:0;grid-template-columns:minmax(0,1fr)}
+ #schedule #teamFilter{max-width:100%}
+}
+@media(max-width:680px){
+ header .brand,.long9{display:none}
+ .short9{display:inline}
+ header h1{font-size:16px}
+ #search{flex-basis:100%}
+ #source{width:100%;padding:5px 9px}
+ .actions9 button{font-size:14px;padding:6px 3px}
+ .tools #street{flex:1 1 38%}
+ #stage{height:clamp(185px,31vh,310px)}
+ .tools #zoomLoad{flex:1 1 25%}
+ .tools #minus{margin-left:0}
+ .tools #fit{flex:auto}
+ .tools #rotate:not([hidden]){display:flex}
+ #schedule .planFields:not(.rates) label:nth-child(2){grid-column:1/-1;grid-row:2}
+ #schedule .planFields:not(.rates) label:nth-child(6){grid-column:1/-1}
+ #schedule .planFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #schedule .planTop h2{font-size:16px}
+ #schedule .planTop .over{font-size:9px;letter-spacing:.6px}
+ #schedule .planTop button{white-space:nowrap}
+ #schedule .timeCanvas{padding-bottom:8px}
+ #schedule .planBody{padding:9px}
+ #schedule .planFields select{font-size:14px}
+ #schedule #totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #totals div{overflow-wrap:anywhere}
+ .trip select{flex:1;min-width:0}
+ #guide{overflow-wrap:anywhere}
+}
+body.focus9{overflow:hidden}
+.focus9 article{display:flex;flex-direction:column;position:fixed;inset:0;z-index:1000;border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.focus9 #stage{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+.focus9 #stage svg{height:100%;width:100%;margin:0;max-height:none}
+.focus9 #legend,.focus9 .trip{display:none}
+.focus9 #expand9{display:block}
+@media(max-height:520px) and (orientation:landscape){
+ .planTop .over{display:none}
+ #stage{height:65vh}
+ .tools{padding:4px}
+}
+@media(max-width:680px){
+ article .tools{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+ .tools #street{grid-column:span 5}
+ .tools #level,.tools #rotate{grid-column:span 4}
+ .tools #level:disabled{display:none}
+ .tools:has(#level:disabled):has(#rotate[hidden]) #street{grid-column:span 9}
+ .tools #rotate button{min-width:0;width:50%;font-size:19px}
+ .tools #expand9{grid-column:span 3;padding:4px}
+ .tools #zoomLoad,.tools #fit,.tools #minus,.tools #plus{grid-column:span 3;width:100%;font-size:13px}
+ .tools #zoomLoad[hidden]~button{grid-column:span 4}
+ .tools #minus,.tools #plus{font-size:20px}
+ #stage{height:clamp(164px,55vw,290px)}
+}
+@media(max-height:520px) and (orientation:landscape){#stage{height:62vh}}
+@media(min-width:681px) and (max-width:1100px){#search{flex-basis:55%}#source{flex:1}}
+
+@media(max-height:520px) and (orientation:landscape) and (max-width:680px){
+ main>.row:first-child #search{flex:1 1 55%}
+ main>.row:first-child #source{width:38%}
+ .tools #level,.tools #rotate{grid-column:span 2}
+ .tools #street,.tools:has(#level:disabled):has(#rotate[hidden]) #street{grid-column:span 3}
+ .tools #expand9,.tools #zoomLoad,.tools #fit,.tools #zoomLoad[hidden]~#fit{grid-column:span 2}
+ .tools #minus,.tools #plus,.tools #zoomLoad[hidden]~#minus,.tools #zoomLoad[hidden]~#plus{grid-column:span 1}
+ article .tools{display:flex}
+ article .tools #street,article .tools #zoomLoad{flex:1 1 70px}
+ article .tools #fit,article .tools #minus,article .tools #plus{width:auto;flex:1 1 44px}
+ article .tools #rotate{min-width:88px}
+}
+</style>
+<header><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"><path d="M2 30V11L17 3l15 8v19H2M8 30V14h18v16M8 20h18M8 25h18M17 14v16"/></svg><span class="brand">ARAUCÁRIA</span><h1>Mapa do estoque</h1><span class="tag push"><span class="short9">Prévia offline</span><span class="long9">Simulação offline · Sem WMS, reserva, gravação ou publicação</span></span></header>
+<dialog id="schedule" aria-labelledby="planTitle">
+<div class="planTop row"><div><div class="over">Araucária · V9 · Simulação offline</div><h2 id="planTitle">Plano de realocação</h2></div><button class="push" id="planClose">Fechar ×</button></div>
+<div class="planBody">
+<div class="row" id="planContext"></div>
+<button id="tune9" aria-expanded="false">Custos, tempos e margem +</button><div class="planFields">
+<label>Equipes<select id="teams"><option value="auto" selected>Automático</option><option value="1">1 equipe</option><option value="2">2 equipes</option><option value="3">3 equipes</option><option value="4">4 equipes</option></select></label>
+<label>Prioridade<select id="sortPlan"><option value="gain">Maior ganho líquido</option><option value="rate">Maior ganho por minuto</option><option value="pay">Retorno mais rápido</option></select></label>
+<label>Tempo disponível<select id="budget"><option value="0">Plano completo</option><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="240">4 horas</option></select></label>
+<label>Manuseio · min/mudança<input type="number" id="handling" min="0" max="120" step="0.1" value="2" required></label>
+<label>Piso · segundos/m<input type="number" id="horizontal" min="0.1" max="120" step="0.1" value="1" required></label>
+<label>Elevação · segundos/m<input type="number" id="vertical" min="0.1" max="120" step="0.1" value="8" required></label>
+</div>
+<div class="planFields rates">
+<label>R$ por hora por equipe<input id="wage" type="number" value="45" min="0" max="10000" step="0.01" required></label>
+<label>R$ fixos por equipe adicional<input id="setup" type="number" value="25" min="0" max="10000" step="0.01" required></label>
+<label>Margem de segurança · segundos<input id="gap" type="number" value="15" min="0" max="600" step="1" required></label>
+</div>
+<section id="advice" aria-live="polite"></section>
+<div id="totals" aria-live="polite"></div>
+<div id="sequence"></div>
+<details id="timeRules"><summary>Como são calculados o tempo e a economia?</summary>
+<p>Cada equipe faz uma mudança por vez. Cada etapa começa no buffer, vai até a origem, transporta o palete via buffer até o destino e volta vazia ao buffer. A duração soma manuseio, ida e volta no piso com desvios e subida e descida em cada vaga. Cada nível acima do chão acrescenta 1,2 m de altura. O tempo de cada etapa é arredondado para cima em segundos, antes das esperas.</p>
+<p>Os valores usam os custos da V5 para todas as faixas de giro. A economia líquida é a economia nas retiradas do período após a mudança menos o custo de transferência via buffer. O tempo de reposicionamento vazio entra na duração. O plano também desconta a tarifa de todas as equipes selecionadas pelo tempo total, incluindo espera, arredondada ao centavo no total, e uma taxa única por equipe além da primeira. Use despesas adicionais às já incluídas na transferência. Sem tarefas, custo zero. Os valores por SKU e os retornos individuais excluem esses adicionais.</p>
+<p>O modo automático compara quatro agendas na prioridade escolhida e indica o maior saldo positivo dentro do prazo. Empates favorecem menor duração e depois menos equipes. Se nenhuma compensar, recomenda adiar e exibe a melhor alternativa para consulta.</p>
+<p>A simulação atribui cada prioridade ao primeiro horário livre de uma equipe, com preferência pela menor carga de trabalho em caso de empate. Tarefas de prioridade menor podem começar antes se houver uma janela livre. A retirada usa o corredor de origem até retornar ao buffer. A entrega usa o corredor de destino até a volta final. As passagens pelo buffer também são exclusivas, considerando o trecho entre a partida e a entrada do corredor. Os intervalos são arredondados para fora em segundos por recurso. Entre tarefas distintas, a margem vale para cada recurso compartilhado (equipe, corredor ou buffer), inclusive nos encaixes antes de outra tarefa. Com zero, os intervalos podem se tocar. Margem fictícia, sem validação da planta.</p><p>O plano ordena os pares já selecionados pelo mapa de calor, sem trocar os destinos. Empates favorecem o maior ganho, depois o menor tempo e o endereço. Com limite de tempo, a sequência para antes da primeira etapa que não cabe. Não há otimização global, reserva ou comando para movimentar estoque.</p></details>
+<div class="row"><small>Dados fictícios · Sem execução no WMS</small><button id="planSettings" class="push">Editar custos e corredores</button></div>
+</div></dialog><main>
+<div class="row"><form id="search"><input id="query" aria-label="Endereço ou SKU de demonstração" placeholder="Buscar endereço · PE-C01-N1" autocomplete="off"><button class="primary">Localizar</button></form>
+<nav><button data-mode="0" class="on">Planta 2D</button><button data-mode="1">Estante</button><button data-mode="2">Galpão 3D</button></nav>
+<select id="source" aria-label="Dados de ocupação"><option>Sem dados do WMS</option><option selected>Simular ocupação</option></select></div>
+<div class="row actions9" style="margin-top:10px"><button id="openPlan" class="primary"><span class="short9">Plano</span><span class="long9">Plano de realocação · Equipes</span></button><button id="heatToggle"><span class="short9">Giro e custos</span><span class="long9">Mapa de calor e custos</span></button><button id="jump"><span class="short9">Alocação ↓</span><span class="long9">Simular alocação ↓</span></button><small>Compare peso, medidas e giro com os limites fictícios das vagas.</small></div><div id="msg" role="alert"></div>
+<section id="heatPanel" hidden>
+<div class="row"><h2>Giro dos produtos</h2><span class="demo">Retiradas fictícias · 30 dias</span>
+<label class="push">Partida <select id="heatOrigin" aria-label="Partida do mapa de calor"></select></label>
+<button id="planFromHeat" class="primary">Plano de realocação</button><button id="closeHeat">Voltar à ocupação</button></div>
+<div id="costControls">
+<label>Período<select id="period"><option value="30">30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select></label>
+<label>Mudança fixa · R$<input id="fixedFee" type="number" min="0" max="10000" step="0.01" required value="18"></label><label>Piso · R$/m<input id="travelFee" type="number" min="0" max="10000" step="0.01" required value="0.03"></label><label>Elevação · R$/m<input id="liftFee" type="number" min="0" max="10000" step="0.01" required value="0.16"></label>
+<label>Corredor A–B<select id="gateAB"><option value="open">Livre</option><option value="detour" selected>Desvio em 14 m</option><option value="closed">Bloqueio em 14 m</option></select></label><label>Corredor C–D<select id="gateCD"><option value="open">Livre</option><option value="detour" >Desvio em 18 m</option><option value="closed">Bloqueio em 18 m</option></select></label>
+</div>
+<div id="balance" aria-live="polite"></div><div id="metrics" class="row"></div>
+<div id="heatLayout"><div>
+<div class="row"><h3>Mapa de calor · 332 vagas</h3><small>Contorno escuro = compensa · Listras = sem acesso</small></div>
+<div id="heatGrid"></div>
+<small>Colunas a partir do escritório. Deslize para ver as colunas. Toque em um número para comparar o SKU. L = livre, R = reservada, B = bloqueada.</small>
+</div>
+<div id="analysisPane">
+<div class="row"><h3>Retorno por SKU</h3><select id="heatFilter" class="push" aria-label="Filtrar produtos por giro"><option value="all">Todos os giros</option><option value="high">Alto</option><option value="mid">Médio</option><option value="slow">Baixo</option></select></div>
+<div id="compare" aria-live="polite"></div>
+<label class="row"><input type="checkbox" id="improveOnly" checked> Só as que compensam <b class="push" id="countHeat"></b></label>
+<div id="opportunities"></div></div></div>
+<details><summary>Como a prévia escolhe os destinos?</summary>
+<p>A prévia repete a frequência de retiradas fictícias de 30 dias. Cada retirada soma ida e volta pelo piso e subida e descida de 1,2 m por nível acima do chão. A mudança inclui a taxa fixa, uma passagem da origem ao buffer e dele ao destino, a descida na origem e a subida no destino. Custos arredondados por componente em centavos.</p>
+<p>Resultado líquido = economia por retirada × retiradas no período − mudança. O prazo de retorno usa a média diária e arredonda para cima. Só valores líquidos positivos entram no total. Desmarque “Só as que compensam” para ver comparações descartadas.</p>
+<p>Giro alto e médio exigem ao menos 3 m a menos por ida sem subir de nível, com destino em N1 para alto e N1 ou N2 para médio. Giro baixo pode passar de N1 ou N2 para N3 ou N4 sem aumentar o percurso. A prévia prioriza o maior ganho líquido de cada par ainda disponível, sem repetir origens ou destinos. A seleção não garante o melhor conjunto global.</p>
+<p>As barreiras são medidas a partir do escritório. Laranja indica desvio lateral simulado de 0,8 m em A–B ou 1,1 m em C–D, com retorno ao eixo. Vermelho fecha o corredor. Não há acesso na faixa de 1 m de cada lado do obstáculo nem além de um bloqueio. As rotas são esquemáticas e não validam espaço de manobra. Ao fechar o mapa de calor, os corredores voltam a ficar livres. Sem reservas ou validação estrutural.</p></details></section><div class="layout"><article>
+<div class="row tools"><select id="street" aria-label="Filtrar rua"><option value="">Todas as ruas</option></select><select id="level" aria-label="Nível da planta"></select>
+<div id="rotate" hidden><button id="left" aria-label="Girar à esquerda">↶</button> <button id="right" aria-label="Girar à direita">↷</button></div>
+<button id="expand9">Ampliar</button><button id="zoomLoad" title="Ampliar seleção">Detalhe</button><button class="push" id="minus" aria-label="Reduzir">−</button><button id="fit" title="Centralizar e ajustar">Ajustar</button><button id="plus" aria-label="Aumentar zoom">+</button></div>
+<div id="stage" aria-label="Mapa interativo"></div><div class="row trip"><label><input type="checkbox" id="path" checked>Trajeto simulado</label>
+<select id="origin" aria-label="Partida simulada no buffer"><option value="5">Buffer · centro</option><option value="2.3">Buffer · lado A/B</option><option value="7.3">Buffer · lado C/D</option></select><span id="guide"></span></div><footer id="legend"></footer></article>
+<aside><div><div class="row"><span class="over">Local selecionado</span><button class="push" id="prev" aria-label="Coluna anterior">‹</button><button id="next" aria-label="Próxima coluna">›</button></div>
+<div id="address" aria-live="polite"></div><hr><div id="detail"></div><div id="fitInfo"></div><div id="heatInfo"></div><button id="planAgain" hidden>Ver plano ↑</button> <button id="heatReturn" hidden>Voltar ao mapa de calor ↑</button></div>
+<div id="near"><hr><h3>Vagas próximas</h3><div id="rack"></div><small>Selecione uma vaga para mudar de coluna ou nível.</small></div></aside></div>
+<section id="allocation">
+<div class="row"><h3>Onde alocar?</h3><span class="demo">Simulação · sem reserva</span>
+<select id="zone" class="push" aria-label="Rua para sugestão"><option value="">Todas as ruas</option><option value="PE">Rua A</option><option value="EC">Rua B</option><option value="DC">Rua C</option><option value="PD">Rua D</option></select>
+<select id="priority" aria-label="Critério de alocação"><option value="auto" selected>Por giro</option><option value="near">Menor percurso</option><option value="low">Nível mais baixo</option><option value="floor">Somente chão</option></select></div>
+<fieldset id="cargo" aria-label="Palete carregado">
+<label>Exemplo<select id="profile"><option value="small">Compacto</option><option value="regular" selected>Padrão</option><option value="heavy">Pesado</option><option value="custom" disabled>Personalizado</option></select></label>
+<label>Peso bruto · kg<input type="number" id="kg" min="0.1" step="0.1" required value="450"></label>
+<label>Largura · cm<input type="number" id="widthCm" min="0.1" step="0.1" required value="100"></label>
+<label>Profundidade · cm<input type="number" id="depthCm" min="0.1" step="0.1" required value="120"></label>
+<label>Altura · cm<input type="number" id="heightCm" min="0.1" step="0.1" required value="95"></label>
+<label>Giro do produto<select id="turn"><option value="high">Alto</option><option value="mid" selected>Médio</option><option value="slow">Baixo</option></select></label></fieldset>
+<small>Inclua palete e carga no peso e nas dimensões. Orientação fixa, sem girar o palete. Limites individuais fictícios, sem verificação estrutural do vão.</small>
+<p id="summary" role="status"></p><div id="rank" aria-live="polite"></div><div class="row"><small id="reason"></small><button class="push" id="backMap">Voltar ao mapa ↑</button></div></section><section><div class="row"><h3>Ruas do estoque</h3><p class="push">83 colunas × 4 níveis · <b>332 vagas</b></p></div><div id="streets"></div></section>
+<p id="warning">Trajeto ilustrativo. Os obstáculos fictícios só valem com o mapa de calor ativo. A partida no buffer é fictícia. Planta provisória · C01 fica junto ao escritório. Alinhamento B/C, barras finais, capacidade por vão, recuo D e Recebimento aguardam validação. A consulta não reserva nem movimenta estoque.</p>
+</main><script>
+'use strict';
+// Geometria (metros). x: 0 = parede loja/estoque → 30 = parede estoque/buffer. y: 0 = parede do caminhão/expedição → 10.
+// Porta-palete: vão de 2,30 m entre montantes de 0,09 m; 2 posições por vão (1,15 m cada).
+const VAO=2.30, MONT=0.09, W=VAO/2, D=1.2, H=1.2, NIV=4;
+// Fileiras: C01 no lado do escritório (esquerda), contando em direção ao portão. xL = início da fileira.
+const FIL=[
+ {k:'PE',n:21,xL:0,   y:0,   cor:'#7B1E2B'},
+ {k:'EC',n:19,xL:VAO+MONT,   y:3.4, cor:'#B5555F'},
+ {k:'DC',n:19,xL:VAO+MONT,   y:4.6, cor:'#5C6B7A'},
+ {k:'PD',n:24,xL:1.0, y:8.8, cor:'#2E2E33'}];
+FIL.forEach(f=>f.x0=f.xL+Math.ceil(f.n/2)*(VAO+MONT)+MONT); // fim da fileira (lado do portão)
+// montantes só onde há posição: início de cada vão usado + fim da última posição
+const montantes=f=>{const a=[];for(let v=0;v<Math.ceil(f.n/2);v++)a.push(f.xL+v*(VAO+MONT));if(f.n%2)a.push(xPos(f,f.n)+W);else a.push(f.xL+(f.n/2)*(VAO+MONT));return a;};
+const xPos=(f,c)=>{const v=Math.floor((c-1)/2), lado=(c-1)%2; return f.xL+MONT+v*(VAO+MONT)+lado*W;};
+const VAGAS=[];
+FIL.forEach(f=>{f.fim=xPos(f,f.n);for(let c=1;c<=f.n;c++){const x=xPos(f,c);for(let n=1;n<=NIV;n++)VAGAS.push({id:`${f.k}-C${String(c).padStart(2,'0')}-N${n}`,f:f.k,c,n,x,y:f.y,cor:f.cor});}});
+const COR=[{id:'CORREDOR-AB',nome:'Corredor Rua A–B',x:0,y:1.2,w:27,d:2.2},{id:'CORREDOR-CD',nome:'Corredor Rua C–D',x:1,y:5.8,w:26,d:3.0}];
+const BUF=[{id:'BUFFER-CHEGADA',x:31.5,y:-3.5,w:1.2,d:1.0},{id:'BUFFER-ANALISADOS',x:31.5,y:-1.8,w:1.2,d:1.0}];
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0');
+const rows=Object.fromEntries(FIL.map((f,i)=>{f.street='ABCD'[i];f.name='Rua '+f.street+' · '+f.k;
+$('street').add(new Option(f.name,f.k));return [f.k,f]}));
+for(let n=1;n<=4;n++)$('level').add(new Option('N'+n+(n===1?' · Chão':' · Nível '+n),n));
+const byId=new Map([...VAGAS,...COR,...BUF].map(v=>[v.id,v]));
+const at=(f,c,n)=>byId.get(f+'-C'+pad(c)+'-N'+n);
+const states=['Sem dados','Livre','Ocupada','Reservada','Bloqueada'], colors=['#dce5ef','#a7e4cf','#92b6ec','#f6c389','#f6a3ad'];
+VAGAS.forEach((v,i)=>{v.sample=[2,1,2,3,1,2,2,1,4,2,1,2,1][(i*7+v.c)%13];if(v.sample===2)v.sku='00'+String(i+1).padStart(3,'0')});
+let sel=VAGAS[0],mode=2,demo=true,focus='',level=1,angle=-.32,tilt=.78,zoom=1,dx=0,dy=0;
+const state=v=>demo?v.sample:0,fill=v=>sel===v?'#ffcf49':bandOf(v)?.color||colors[state(v)];
+const stage=$('stage');
+const distanceText=d=>d.toFixed(1).replace('.',',')+' m';
+function barrier(ab,active=heat){
+ const kind=demo&&active?$(ab?'gateAB':'gateCD').value:'open';
+ return {kind,x:ab?14:18,y:ab?2.3:7.3,half:ab?1.1:1.5,shift:ab ? .8:1.1}
+}
+function route(v,active=heat){
+ if(!v.f)return null;
+ const ab=v.f==='PE'||v.f==='EC',g=barrier(ab,active),y=g.y,x=v.x+W/2;
+ const origin=Number($('origin').value),face=v.f==='PE'||v.f==='DC'?v.y+D:v.y;
+ const points=[[31.5,origin],[31.5,y]],aisle=ab?'A–B':'C–D';
+ const affected=x<=g.x+1;
+ if(affected&&(g.kind==='closed'||(g.kind==='detour'&&x>=g.x-1)))
+ return {points:[],aisle,distance:Infinity,blocked:true,extra:0};
+ const extra=affected&&g.kind==='detour'?2*g.shift:0;
+ if(extra)points.push([g.x+1,y],[g.x+1,y+g.shift],[g.x-1,y+g.shift],[g.x-1,y]);
+ points.push([x,y],[x,face]);
+ return {points,aisle,extra,distance:Math.round((Math.abs(origin-y)+31.5-x+Math.abs(y-face)+extra)*1000)/1000}
+}
+function obstacles(project){
+ let svg='';
+ for(const g of [barrier(true),barrier(false)]){
+ if(g.kind==='open')continue;
+ const closed=g.kind==='closed',h=closed?g.half:.4;
+ const pts=[[-.65,-h],[.65,-h],[.65,h],[-.65,h]].map(([x,y])=>project(g.x+x,g.y+y,.12));
+ const [cx,cy]=project(g.x,g.y,.12);
+ svg+='<polygon points="'+pts.map(p=>p.join(',')).join(' ')+'" stroke="#69223c" fill="'+(closed?'#9e1a39':'#ed792b')+'"/>'+label(cx,cy,closed?'×':'!',17,'white')
+ }
+ return '<g pointer-events="none" class="obstacles">'+svg+'</g>'
+}
+function line(points,color,width,dash=''){
+ return '<polyline points="'+points.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+dash+'"/>'
+}
+function trail(project){
+ const active=heat&&!allocationView,bars=active?obstacles(project):'',r=route(sel,active);
+ if(!r||!$('path').checked||r.blocked)return bars;
+ const pts=r.points.map(([x,y])=>project(x,y,.08)),[x,y]=pts[0],last=pts.at(-1);
+ const target=project(sel.x+W/2,sel.y+D/2,(sel.n-.5)*H);
+ const dot=(p,c,r)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+c+'" stroke="white" stroke-width="2"/>';
+ let s=line(pts,'white',9)+line(pts,'#006b65',5)+line(pts,'#9bfff1',1.8,'5 12');
+ const mid=(pts[1][0]+pts[2][0])/2,my=(pts[1][1]+pts[2][1])/2;
+ const a=Math.atan2(pts[2][1]-pts[1][1],pts[2][0]-pts[1][0])*180/Math.PI;
+ s+='<path transform="translate('+mid+' '+my+') rotate('+a+')" d="M-6 -8L6 0L-6 8" stroke="#006b65" fill="none" stroke-width="4"/>';
+ if(mode===2)s+=line([last,target],'#86213c',2.8,'4 4')+dot(target,'#ffca30',6);
+ return bars+'<g pointer-events="none" class="trail">'+s+dot(last,'#86213c',5)+dot([x,y],'#006b65',9)+label(x,y,'P',11,'white')+'</g>'
+}
+// Limites úteis fictícios por endereço. Não representam a estrutura do galpão.
+const fields=['kg','widthCm','depthCm','heightCm'];
+const names=['Peso','Largura','Profundidade','Altura'];
+const scenarios={small:[180,80,100,75,'high'],regular:[450,100,120,95,'mid'],heavy:[950,105,120,105,'slow']};
+const capacities=new Map(VAGAS.map(v=>{
+ const j=v.c+rows[v.f].street.charCodeAt(0)-65;
+ return [v.id,[[1200,900,650,450][v.n-1]-(j%3)*100,
+ [90,100,110,110][j%4],j%5===0?100:120,[110,105,100,95][v.n-1]-(j%3)*5]];
+}));
+const validVector=arr=>Array.isArray(arr)&&arr.length===4&&fields.every((_,i)=>Number.isFinite(arr[i])&&arr[i]>0);
+const dims=arr=>arr.slice(1).join(' × ')+' cm';
+const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
+function loadValues(){
+ const a=fields.map(k=>$(k).valueAsNumber);
+ return validVector(a)&&fields.every(k=>$(k).validity.valid)&&['high','mid','slow'].includes($('turn').value)?a:null
+}
+function mismatch(v,cargo){
+ const cap=capacities.get(v.id);
+ if(!validVector(cap))return ['Limite desconhecido'];
+ return fields.flatMap((_,i)=>cargo[i]>cap[i]?[names[i]+' excede '+fmt(cap[i])+(i?' cm':' kg')]:[])
+}
+function pool(){
+ const zone=$('zone').value;
+ return demo?VAGAS.filter(v=>state(v)===1&&(!zone||v.f===zone)&&($('priority').value!=='floor'||v.n===1)):[]
+}
+let heat=false, allocationView=false, inspected='', moves=new Map();
+const bands={
+ high:{name:'Alto',range:'60 ou mais',color:'#bf2847',ink:'#fff'},
+ mid:{name:'Médio',range:'20 a 59',color:'#ffb65b',ink:'#402505'},
+ slow:{name:'Baixo',range:'1 a 19',color:'#96d7eb',ink:'#163857'}
+};
+const products=new Map();
+VAGAS.forEach((v,i)=>{
+ if(!v.sku)return;
+ const hits=1+((i*47+v.c*11+v.n*13)%98),band=hits>=60?'high':hits>=20?'mid':'slow';
+ const load=[[165,80,100,70],[340,90,110,90],[570,100,120,95],[860,105,120,100]][i%4];
+ const cap=capacities.get(v.id);
+ products.set(v.id,{v,hits,band,load:validVector(cap)?load.map((n,j)=>Math.min(n,cap[j])):load})
+});
+const heatProduct=v=>demo&&heat&&state(v)===2?products.get(v.id):null;
+const bandOf=v=>bands[heatProduct(v)?.band];
+// Custos em centavos. Arredondamento por componente, sem saldo ou gravação.
+const cash=c=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(c/100);
+const feeIds=['fixedFee','travelFee','liftFee'];
+function inputs(){
+ if(feeIds.some(id=>!$(id).validity.valid||!Number.isFinite($(id).valueAsNumber)))return null;
+ const [fixed,travel,lift]=feeIds.map(id=>Math.round($(id).valueAsNumber*100));
+ const days=Number($('period').value);
+ return [30,60,90].includes(days)?{fixed,travel,lift,days}:null
+}
+function evaluate(p,dest,r1,r2,c){
+ const before=r1.distance,after=r2.distance,up=(p.v.n-1)*H,down=(dest.n-1)*H;
+ const cost=(m,rate)=>Math.round(Math.round(m*1000)*rate/1000);
+ const floor=cost(2*before,c.travel)-cost(2*after,c.travel);
+ const lift=cost(2*up,c.lift)-cost(2*down,c.lift);
+ const moveFloor=cost(before+after,c.travel),moveLift=cost(up+down,c.lift);
+ const change=c.fixed+moveFloor+moveLift,perPick=floor+lift,count=p.hits*c.days/30;
+ const gross=perPick*count,net=gross-change;
+ return {dest,before,after,r1,r2,floor,lift,change,moveFloor,moveLift,count,gross,net,
+ payback:perPick>0?Math.ceil(30*change/(perPick*p.hits)):null,days:c.days,fixed:c.fixed}
+}
+let analysis=new Map();
+function buildMoves(){
+ moves=new Map();analysis=new Map();
+ if(!demo||!heat)return;
+ const c=inputs();
+ if(!c)return;
+ const routes=new Map(VAGAS.map(v=>[v,route(v)]));
+ const available=VAGAS.filter(v=>state(v)===1&&Number.isFinite(routes.get(v).distance));
+ const edges=[];
+ for(const p of products.values()){
+ const {v,load,band}=p;
+ if(state(v)!==2)continue;
+ const r1=routes.get(v);
+ if(!validVector(load)||!bands[band]||mismatch(v,load).length||!Number.isFinite(p.hits)||p.hits<=0){
+ analysis.set(v.id,{reason:'Carga, giro ou capacidade sem validação.'});continue}
+ if(!Number.isFinite(r1.distance)){analysis.set(v.id,{reason:'Origem sem acesso neste cenário.'});continue}
+ let best=null;
+ for(const dest of available){
+ const r2=routes.get(dest);
+ if(band==='slow'?v.n>2||dest.n<3||r2.distance>r1.distance:
+ dest.n>Math.min(v.n,band==='high'?1:2)||Math.round((r1.distance-r2.distance)*1000)<3000)continue;
+ if(mismatch(dest,load).length)continue;
+ const option=evaluate(p,dest,r1,r2,c);
+ if(!best||option.net>best.net)best=option;
+ if(option.net>0)edges.push({v,option})
+ }
+ analysis.set(v.id,!best?{reason:'Sem destino livre, acessível e compatível com a carga e o giro.'}:
+ best.net<=0?{rejected:best}:{reason:'Os destinos rentáveis ficaram com outras mudanças de maior prioridade.'})
+ }
+ // Atribuição gulosa por ganho líquido. Nunca ocupa ou reserva o endereço.
+ const taken=new Set();
+ edges.sort((a,b)=>b.option.net-a.option.net||a.option.change-b.option.change||a.v.id.localeCompare(b.v.id)||a.option.dest.id.localeCompare(b.option.dest.id));
+ for(const {v,option} of edges){
+ if(moves.has(v.id)||taken.has(option.dest.id))continue;
+ moves.set(v.id,option);taken.add(option.dest.id);analysis.delete(v.id)
+ }
+}
+function balance(){
+ const rejected=[...analysis.values()].filter(x=>x.rejected).length;
+ const c=inputs(),arr=[...moves.values()],sum=k=>arr.reduce((s,m)=>s+m[k],0);
+ $('balance').innerHTML=!c?'<b class="loss">Cálculo suspenso</b> Informe custos de 0 a 10.000 com até duas casas decimais.':
+ '<b>'+cash(sum('net'))+' líquidos em '+c.days+' dias</b><span>'+moves.size+' mudanças que compensam</span><span>Economia bruta '+cash(sum('gross'))+'</span><span>Mudanças '+cash(sum('change'))+'</span><span>Todos os giros</span><small style="color:white;width:100%">'+rejected+' sem ganho líquido · '+(analysis.size-rejected)+' sem opção atribuída · Valores fictícios</small>'
+}
+function ledger(p,m,approved){
+ const row=(k,v)=>'<dt>'+k+'</dt><dd>'+v+'</dd>';
+ const dist=r=>distanceText(r.distance)+(r.extra?' com desvio':'');
+ return '<br><b>'+p.v.id+'</b> · '+dist(m.r1)+'<br>→ <b>'+m.dest.id+'</b> · '+dist(m.r2)+
+ '<br><small>Elevação de '+distanceText((p.v.n-1)*H)+' para '+distanceText((m.dest.n-1)*H)+' · '+m.count+' retiradas</small>'+
+ '<dl>'+row('Economia no piso por retirada',cash(m.floor))+row('Economia na elevação por retirada',cash(m.lift))+
+ row('Economia em '+m.days+' dias',cash(m.gross))+row('Custo da mudança',cash(m.change))+'</dl>'+
+ '<div class="result"><strong class="'+(approved?'':'negative')+'">'+(approved?'Compensa':'Não compensa')+' · '+cash(m.net)+' líquidos</strong><br>'+
+ (m.payback===null?'Sem retorno estimado':m.payback===0?'Retorno imediato':'Retorno em cerca de '+m.payback+' dias')+'</div>'+
+ '<small>Mudança via buffer · '+cash(m.fixed)+' fixos + '+cash(m.moveFloor)+' de piso + '+cash(m.moveLift)+' de elevação. Limite de '+fmt(capacities.get(m.dest.id)[0])+' kg · '+dims(capacities.get(m.dest.id))+'</small>'
+}
+function heatCompare(){
+ const p=products.get(inspected),m=moves.get(inspected),other=analysis.get(inspected);
+ heatDetails();
+ for(const el of $('heatGrid').querySelectorAll('[data-product]'))el.classList.toggle('current',el.dataset.product===inspected);
+ for(const el of $('opportunities').children)el.classList.toggle('active',el.dataset.product===inspected);
+ if(!inputs()){$('compare').textContent='Confira os custos antes de comparar.';return}
+ if(!p){$('compare').textContent='Sem resultado neste filtro. Desmarque “Só as que compensam” para ver os motivos.';return}
+ const {v,load,hits,band}=p;
+ const buttons='<div class="row"><button data-show="'+v.id+'">Ver origem</button>'+(m?'<button class="primary" data-show="'+m.dest.id+'">Ver destino</button>':'')+'</div>';
+ $('compare').innerHTML='<h3>SKU '+v.sku+' · '+hits+' retiradas/30 d</h3><small>Giro '+bands[band].name.toLowerCase()+' · '+(validVector(load)?load[0]+' kg · '+dims(load):'Carga desconhecida')+'</small>'+
+ (m?ledger(p,m,true):other?.rejected?ledger(p,other.rejected,false):'<p>'+v.id+' · '+(other?.reason||'Sem avaliação.')+'</p>')+buttons
+}
+for(const id of [...feeIds,'period','gateAB','gateCD'])$(id).oninput=()=>{inspected='';render()};
+function heatList(keep=false){
+ const filter=$('heatFilter').value;
+ const list=[...products.values()].filter(p=>state(p.v)===2&&(filter==='all'||p.band===filter)&&(!$('improveOnly').checked||moves.has(p.v.id)))
+ .sort((a,b)=>(moves.get(b.v.id)?.net||0)-(moves.get(a.v.id)?.net||0)||b.hits-a.hits||a.v.id.localeCompare(b.v.id));
+ if(!keep||!list.some(p=>p.v.id===inspected))inspected=list[0]?.v.id||'';
+ $('countHeat').textContent=list.length+' SKUs';
+ $('opportunities').innerHTML=list.map(({v,hits,band})=>'<button data-product="'+v.id+'" style="--shade:'+bands[band].color+'"><b>SKU '+v.sku+'</b> · '+hits+' retiradas<br><small>'+v.id+' → '+(moves.has(v.id)?moves.get(v.id).dest.id+' · '+cash(moves.get(v.id).net):analysis.get(v.id)?.rejected?'Não compensa':'Sem sugestão')+'</small></button>').join('');
+ heatCompare()
+}
+// Sequência fictícia. Os pares e valores vêm do mapa de calor, sem alterar o WMS.
+function elapsed(seconds){
+ const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;
+ return (h?h+'h ':'')+pad(m)+'min '+pad(s)+'s'
+}
+// Intervalos [início, fim) em segundos. Cada trecho inclui a volta ao buffer.
+function windowsFor(row,handling,walk,raise){
+ const {p,m,seconds}=row;
+ const source=m.r1.aisle,target=m.r2.aisle;
+ const leg=handling*30+2*m.before*walk+2*H*(p.v.n-1)*raise;
+ const split=Math.min(seconds,Math.ceil(leg-1e-8));
+ const access=r=>Math.max(1,Math.ceil((1.5+Math.abs(r.points[0][1]-r.points[1][1]))*walk));
+ const a=access(m.r1),b=access(m.r2);
+ const raw=[[source,0,split],[target,Math.max(0,Math.floor(leg+1e-8)),seconds],
+ ['Buffer',0,Math.min(seconds,a)],['Buffer',Math.max(0,Math.floor(leg+1e-8)-a),Math.min(seconds,split+b)],
+ ['Buffer',Math.max(0,seconds-1-b),seconds]];
+ const merged=[];
+ for(const [key,start,end] of raw.sort((l,r)=>l[1]-r[1])){
+ const last=merged.find(x=>x.key===key&&start<=x.end);
+ if(last)last.end=Math.max(last.end,end);
+ else merged.push({key,start,end})
+ }
+ return merged
+}
+function distribute(rows,teams,handling,walk,raise,gap=0){
+ const calendar=new Map(),loads=Array(teams).fill(0),jobs=[];
+ for(const row of rows){
+ const slots=windowsFor(row,handling,walk,raise);
+ let best;
+ for(let team=0;team<teams;team++){
+ const required=[...slots,{key:'E'+(team+1),start:0,end:row.seconds}];
+ let start=0;
+ // Avança até o primeiro início que elimina todos os conflitos encontrados.
+ while(true){
+ let next=start;
+ for(const slot of required)for(const busy of calendar.get(slot.key)||[]){
+ if(start+slot.start<busy.end+gap&&busy.start<start+slot.end+gap)
+ next=Math.max(next,busy.end+gap-slot.start)
+ }
+ if(next===start)break;
+ start=next
+ }
+ if(!best||start<best.start||(start===best.start&&loads[team]<loads[best.team]))
+ best={team,start,required}
+ }
+ const {team,start,required}=best;
+ const intervals=required.map(w=>({key:w.key,start:start+w.start,end:start+w.end}));
+ for(const w of intervals){
+ if(!calendar.has(w.key))calendar.set(w.key,[]);
+ calendar.get(w.key).push(w)
+ }
+ loads[team]+=row.seconds;
+ jobs.push({...row,team,start,end:start+row.seconds,intervals,priority:jobs.length+1})
+ }
+ return jobs
+}
+function checkCalendar(steps,gap=0){
+ const last=new Map();
+ for(const {w,i} of steps.flatMap((s,i)=>s.intervals.map(w=>({w,i}))).sort((a,b)=>a.w.start-b.w.start)){
+ const prev=last.get(w.key);
+ if(!(w.start>=0&&w.end>w.start)||(prev&&prev.end+(prev.i===i?0:gap)>w.start))return false;
+ last.set(w.key,{end:w.end,i})
+ }
+ return true
+}
+function planData(){
+ if(!demo||!heat||!inputs())return null;
+ const fields=['handling','horizontal','vertical','wage','setup','gap'].map($);
+ if(fields.some(el=>!el.validity.valid||!Number.isFinite(el.valueAsNumber)))return null;
+ const [handling,walk,raise,wage,setup,gap]=fields.map(el=>el.valueAsNumber);
+ const budget=Number($('budget').value)*60,sort=$('sortPlan').value;
+ const rows=[];
+ for(const [id,m] of moves){
+ const p=products.get(id),v=p.v;
+ const floor=2*(m.before+m.after),vertical=2*H*(v.n+m.dest.n-2);
+ const seconds=Math.ceil(Math.round((handling*60+floor*walk+vertical*raise)*10000)/10000);
+ rows.push({id,m,p,seconds,floor,vertical})
+ }
+ rows.sort((a,b)=>(sort==='rate'?b.m.net*a.seconds-a.m.net*b.seconds:sort==='pay'?a.m.payback-b.m.payback:0)
+ ||b.m.net-a.m.net||a.seconds-b.seconds||a.id.localeCompare(b.id));
+ const choice=$('teams').value;
+ if(!['auto','1','2','3','4'].includes(choice))return null;
+ function simulate(teams){
+ const expense=t=>t?Math.round(Math.round(wage*100)*teams*t/3600)+Math.round(setup*100)*(teams-1):0;
+ const jobs=distribute(rows,teams,handling,walk,raise,gap);
+ if(!checkCalendar(jobs,gap))return {conflict:true};
+ const allTime=Math.max(0,...jobs.map(j=>j.end));
+ const allNet=rows.reduce((n,r)=>n+r.m.net,0)-expense(allTime);
+ let seconds=0,gross=0,change=0;
+ const steps=[];
+ for(const job of jobs){
+ if(budget&&job.end>budget)break;
+ seconds=Math.max(seconds,job.end);gross+=job.m.gross;change+=job.m.change;
+ steps.push({...job,total:gross-change})
+ }
+ const work=steps.reduce((s,j)=>s+j.seconds,0);
+ const staff=expense(seconds);
+ return {steps,seconds,gross,change,staff,net:gross-change-staff,allNet,allTime,count:rows.length,budget,next:jobs[steps.length],teams,work,gap}
+ }
+ const options=[1,2,3,4].map(simulate);
+ if(options.some(p=>p.conflict))return {conflict:true};
+ const best=options.slice().sort((a,b)=>b.net-a.net||a.seconds-b.seconds||a.teams-b.teams)[0];
+ return {...(choice==='auto'?best:options[Number(choice)-1]),options,best}
+}
+const stamp=t=>[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(pad).join(':');
+const palette=['#126963','#8b2850','#405fb2','#92571b'];
+function teamBoard(plan){
+ const {steps,teams,seconds,work}=plan;
+ const blocks=Array.from({length:teams},(_,t)=>{
+ const list=steps.filter(j=>j.team===t).sort((a,b)=>a.start-b.start);
+ const busy=list.reduce((s,j)=>s+j.seconds,0);
+ return '<div class="lane" style="--team:'+palette[t]+'"><b>Equipe '+(t+1)+'</b><div class="track">'+list.map(j=>
+ '<button data-priority="'+j.priority+'" style="left:'+100*j.start/seconds+'%;width:'+100*j.seconds/seconds+'%" title="Etapa '+j.priority+' · SKU '+j.p.v.sku+' · '+stamp(j.start)+' até '+stamp(j.end)+'" aria-label="Mostrar etapa '+j.priority+'">'+pad(j.priority)+'</button>').join('')+
+ '</div><small>'+list.length+' tarefas · '+stamp(busy)+' ativos</small></div>'
+ }).join('');
+ return '<div class="row"><h3>'+(teams===1?'Agenda da equipe':'Equipes em paralelo')+'</h3><span class="checked">Sem sobreposições nos corredores e no buffer</span><b class="push">'+stamp(work+plan.gap*(steps.length-1)-seconds)+' a menos que em série</b></div>'+
+ '<div class="timeCanvas"><div class="axis"><span>00:00:00</span><span>'+stamp(Math.round(seconds/2))+'</span><span>'+stamp(seconds)+'</span></div>'+blocks+'</div>'+
+ '<div class="row picker"><label>Mostrar <select id="teamFilter"><option value="all">Todas as equipes</option>'+palette.slice(0,teams).map((_,i)=>'<option value="'+i+'">Equipe '+(i+1)+'</option>').join('')+'</select></label><small>Toque em uma barra para localizar a etapa. Os totais incluem todas as equipes.</small></div>'
+}
+function teamRows(plan,filter){
+ const list=plan.steps.filter(j=>filter==='all'||String(j.team)===filter).sort((a,b)=>a.start-b.start||a.priority-b.priority);
+ const head=['Prioridade','Equipe / SKU','Origem → destino','Início → fim','Duração','Custo','Ganho líquido','Acumulado¹','Detalhes'];
+ const cell=(i,s)=>'<td data-title="'+head[i]+'">'+s+'</td>';
+ $('jobList').innerHTML=!list.length?'<p>Nenhuma tarefa para esta equipe no período disponível.</p>':'<div class="scroll"><table aria-label="Mudanças por início"><thead><tr>'+head.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+ list.map(j=>{
+ const {id,m,p,team,priority,start,end,seconds:duration}=j;
+ const path=m.r1.aisle===m.r2.aisle?m.r1.aisle:m.r1.aisle+' → '+m.r2.aisle;
+ const active=plan.steps.filter(r=>r.end<=end).reduce((s,r)=>s+r.m.net,0);
+ const slots=j.intervals.filter(w=>!w.key.startsWith('E')).sort((a,b)=>a.start-b.start);
+ return '<tr id="job'+priority+'" style="--team:'+palette[team]+'">'+
+ cell(0,'<b class="order">'+pad(priority)+'</b>')+
+ cell(1,'<b style="color:var(--team)">Equipe '+(team+1)+'</b><small>SKU '+p.v.sku+'</small>')+
+ cell(2,'<b>'+id+' → '+m.dest.id+'</b><details><summary>Corredor '+path+'</summary>'+slots.map(w=>'<small>'+w.key+' · '+stamp(w.start)+' – '+stamp(w.end)+'</small>').join('')+'<small>'+distanceText(j.floor)+' no piso · '+distanceText(j.vertical)+' na vertical</small></details>')+
+ cell(3,stamp(start)+' → '+stamp(end))+cell(4,stamp(duration))+cell(5,cash(m.change))+
+ cell(6,cash(m.net)+'<small>'+cash(Math.round(m.net*60/duration))+'/min</small>')+
+ cell(7,cash(active)+'<small>Retorno em '+m.payback+' d</small>')+
+ cell(8,'<button data-step="'+id+'" aria-label="Comparar endereços do SKU '+p.v.sku+'">Comparar</button>')+'</tr>'
+ }).join('')+'</tbody></table></div><small>¹ Antes do custo de equipes. Soma dos ganhos das etapas de todas as equipes que terminam até o horário indicado. A lista segue o horário de início.</small>'
+}
+function drawPlan(){
+ const plan=planData(),out=$('sequence'),totals=$('totals');
+ const option=id=>$(id).selectedOptions[0].textContent;
+ $('planContext').innerHTML='<b>Dados fictícios</b>'+[option('period'),option('origin'),'A–B · '+option('gateAB'),'C–D · '+option('gateCD'),'Todos os giros'].map(t=>'<span>'+t+'</span>').join('');
+ out.innerHTML='';totals.innerHTML='';$('advice').innerHTML='';
+ if(plan?.conflict){totals.innerHTML='<p>Plano suspenso por conflito de horários.</p>';return}
+ if(!plan){
+ totals.innerHTML='<p>'+(!inputs()?'Confira os custos no mapa de calor.':'Confira tempos e custos. Tarifas de R$ 0 a R$ 10.000 com até duas casas decimais e margem de 0 a 600 segundos inteiros. Use de 0 a 120 minutos para manuseio e de 0,1 a 120 segundos por metro para piso e elevação, com até uma casa decimal.')+'</p>';
+ return
+ }
+ const {steps,seconds,gross,change,net,allNet,allTime,count,budget,next}=plan;
+ const {options,best,staff,gap}=plan;
+ const label=n=>n===1?'1 equipe':n+' equipes';
+ const win=best.net>0;
+ const reason=win?'Recomendação · '+label(best.teams)+' · '+cash(best.net)+' líquidos':best.steps.length?'Adiar · o custo consome toda a economia':'Adiar · '+(count?'a primeira tarefa excede o prazo':'sem mudanças vantajosas');
+ $('advice').innerHTML='<div class="row"><b class="lead8">'+reason+'</b><button class="push" id="reset8" '+($('teams').value==='auto'?'disabled':'')+'>Voltar ao automático</button></div>'+
+ '<small>Maior economia líquida no prazo · Margem de '+gap+' s por recurso compartilhado · Selecione para comparar</small>'+
+ '<div id="options8">'+options.map(o=>'<button data-size="'+o.teams+'" aria-pressed="'+(o.teams===plan.teams)+'" class="'+(win&&o===best?'winner':'')+'"><b>'+label(o.teams)+(win&&o===best?' ✓':'')+'</b><small>'+o.steps.length+' mudanças · '+stamp(o.seconds)+'</small><small>Equipes '+cash(o.staff)+'</small><strong>'+cash(o.net)+'</strong></button>').join('')+'</div>'+
+ '<small>Em exibição · '+label(plan.teams)+' · '+(net<0?'Prejuízo estimado · ':'')+'Economia bruta '+cash(gross)+' − transferências '+cash(change)+' − equipes '+cash(staff)+'</small>';
+ const choose=n=>{$('teams').value=n;drawPlan()};
+ $('reset8').onclick=()=>choose('auto');
+ for(const el of $('options8').children)el.onclick=()=>choose(el.dataset.size);
+ const box=(name,value,note)=>'<div>'+name+'<b>'+value+'</b>'+note+'</div>';
+ totals.innerHTML=box('Mudanças na sequência',steps.length+' de '+count,plan.teams===1?'Uma equipe simulada':plan.teams+' equipes simuladas')+
+ box('Tempo estimado',elapsed(seconds),budget?elapsed(budget-seconds)+' livres':'Com retorno ao buffer')+
+ box('Custo total',cash(change+staff),'Inclui '+cash(staff)+' de equipes')+
+ box('Economia líquida',cash(net),'Em '+option('period')+' após as mudanças');
+ if(!count){out.innerHTML='<p>Nenhuma mudança com ganho líquido positivo neste cenário.</p>';return}
+ const note=next?'<p><b>Próxima etapa fora do limite</b> · SKU '+next.p.v.sku+' terminaria em '+stamp(next.end)+'. Plano completo em '+elapsed(allTime)+' com ganho líquido de '+cash(allNet)+'.</p>':'';
+ if(!steps.length){out.innerHTML=note;return}
+ out.innerHTML=teamBoard(plan)+'<div id="jobList"></div>'+note;
+ teamRows(plan,'all');
+ $('teamFilter').onchange=()=>teamRows(plan,$('teamFilter').value);
+ for(const bar of out.querySelectorAll('[data-priority]'))bar.onclick=()=>{
+ $('teamFilter').value='all';teamRows(plan,'all');
+ const row=$('job'+bar.dataset.priority);
+ row.classList.add('highlight');row.querySelector('details').open=true;
+ row.scrollIntoView({block:'nearest'})
+ }
+}
+function openPlan(){
+ if(!demo)return;
+ if(!heat||allocationView){heat=true;allocationView=false;render()}
+ drawPlan();$('schedule').showModal();$('schedule').scrollTop=0
+}
+$('openPlan').onclick=$('planAgain').onclick=$('planFromHeat').onclick=openPlan;
+$('planClose').onclick=()=>$('schedule').close();
+$('planSettings').onclick=()=>{$('schedule').close();$('heatPanel').scrollIntoView({block:'start'})};
+for(const id of ['handling','horizontal','vertical','budget','sortPlan','teams','wage','setup','gap'])$(id).oninput=drawPlan;
+$('sequence').onclick=e=>{
+ const step=e.target.closest('button[data-step]');
+ if(!step||!moves.has(step.dataset.step))return;
+ inspected=step.dataset.step;$('heatFilter').value='all';$('improveOnly').checked=true;
+ $('schedule').close();heatList(true);
+ const item=$('opportunities').querySelector('.active');
+ if(item)$('opportunities').scrollTop=item.offsetTop-$('opportunities').firstChild.offsetTop;
+ $('analysisPane').scrollIntoView({block:'start'})
+};
+
+function overview(){
+ $('openPlan').disabled=!demo;$('planAgain').hidden=!demo||!heat;
+ if(!demo||!heat){$('schedule').close();$('sequence').innerHTML='';$('totals').innerHTML='';$('planContext').innerHTML=''}
+
+ const enabled=demo&&heat;
+ $('heatPanel').hidden=!enabled;$('heatToggle').disabled=!demo;$('heatToggle').classList.toggle('on',enabled);
+ $('heatToggle').setAttribute('aria-pressed',enabled);$('heatOrigin').value=$('origin').value;
+ buildMoves();
+ if(!enabled){for(const id of ['heatGrid','opportunities','compare','metrics','countHeat','balance'])$(id).innerHTML='';return}
+ balance();
+ const all=[...products.values()].filter(p=>state(p.v)===2);
+ $('metrics').innerHTML=Object.entries(bands).map(([k,b])=>'<div style="--shade:'+b.color+'"><b>'+all.filter(p=>p.band===k).length+'</b> Giro '+b.name.toLowerCase()+'<small>'+b.range+' retiradas</small></div>').join('')+'<div style="--shade:#0b8373"><b>'+moves.size+'</b> sugestões<small>Destinos distintos · sem reserva</small></div>';
+ let grid='';
+ for(const f of FIL){
+ grid+='<div class="row">'+f.name+' · '+f.n+' colunas</div><div class="matrix"><b></b>';
+ for(let c=1;c<=f.n;c++)grid+='<b>'+pad(c)+'</b>';
+ for(let n=4;n;n--){
+ grid+='<b style="grid-column:1">N'+n+'</b>';
+ for(let c=1;c<=f.n;c++){
+ const v=at(f.k,c,n),p=heatProduct(v),b=bandOf(v);
+ const blocked=route(v).blocked;
+ const desc=v.id+' · '+(blocked?'Sem acesso · ':'')+(p?'SKU '+v.sku+' · '+p.hits+' retiradas'+(moves.has(v.id)?' · sugestão disponível':''):states[state(v)]);
+ grid+='<button title="'+desc+'" aria-label="'+desc+'" '+(p?'data-product="'+v.id+'" class="'+(moves.has(v.id)?'flag':'')+(blocked?' unreachable':'')+'" style="--shade:'+b.color+';--ink:'+b.ink+'"':blocked?'disabled class="unreachable"':'disabled')+'>'+(p?p.hits:['–','L','O','R','B'][state(v)])+'</button>'
+ }}
+ grid+='</div>'
+ }
+ $('heatGrid').innerHTML=grid;heatList(true)
+}
+$('heatOrigin').innerHTML=$('origin').innerHTML;
+$('heatOrigin').onchange=()=>{inspected='';$('origin').value=$('heatOrigin').value;render()};
+$('heatFilter').onchange=$('improveOnly').onchange=()=>heatList();
+$('heatToggle').onclick=()=>{if(demo){heat=true;allocationView=false;render();$('heatPanel').scrollIntoView({block:'start'})}};
+$('closeHeat').onclick=()=>{heat=false;allocationView=false;render();stage.scrollIntoView({block:'center'})};
+$('heatPanel').onclick=e=>{
+ const el=e.target.closest('button');if(!el||!heat||!demo)return;
+ const {product,show}=el.dataset;
+ if(product){
+ inspected=product;
+ if($('heatGrid').contains(el)){
+ if($('heatFilter').value!=='all'&&$('heatFilter').value!==products.get(product).band)$('heatFilter').value='all';
+ if(!moves.has(product))$('improveOnly').checked=false;heatList(true);
+ const activeRow=$('opportunities').querySelector('.active');if(activeRow)$('opportunities').scrollTop=activeRow.offsetTop-$('opportunities').firstChild.offsetTop;
+ if(innerWidth<=1120)$('analysisPane').scrollIntoView({block:'start'})
+ }else heatCompare()
+ }
+ if(show){reset();focus='';mode=0;$('path').checked=true;$('query').value=show;select(byId.get(show),true);stage.scrollIntoView({block:'center'})}
+};
+$('heatReturn').onclick=()=>{if(allocationView){allocationView=false;render()}$('heatPanel').scrollIntoView({block:'start'})};
+
+function tier(v){
+ const t=$('turn').value;
+ if(t==='high')return v.n;
+ if(t==='mid')return v.n<=2?0:1;
+ return v.n>=3?0:1
+}
+function ranked(){
+ const cargo=loadValues(),pref=$('priority').value;
+ if(!demo||!cargo||!['auto','near','low','floor'].includes(pref))return [];
+ return pool().filter(v=>!mismatch(v,cargo).length)
+ .map(v=>({v,d:route(v,false).distance,cap:capacities.get(v.id),group:tier(v)}))
+ .sort((a,b)=>(pref==='auto'?a.group-b.group:pref==='low'?a.v.n-b.v.n:0)
+ ||a.d-b.d||a.group-b.group||a.v.n-b.v.n||a.v.id.localeCompare(b.v.id));
+}
+function recommendations(){
+ $('cargo').disabled=$('priority').disabled=$('zone').disabled=!demo;
+ $('turn').parentElement.style.display=demo?'':'none';$('priority').hidden=!demo;
+ $('heatToggle').nextElementSibling.nextElementSibling.hidden=!demo;
+ const c=loadValues(),items=pool(),list=ranked(),t=$('turn').value;
+ $('rank').innerHTML='';$('reason').textContent='';$('summary').textContent='';$('fitInfo').innerHTML='';
+ if(!demo){$('summary').textContent='Sem dados do WMS. Ative “Simular ocupação” para comparar vagas fictícias.';return}
+ if(sel.f){
+ const cap=capacities.get(sel.id),why=c?mismatch(sel,c):[];
+ const note=state(sel)!==1?'Fora da seleção · '+states[state(sel)]:!c?'Confira a carga':why.length?why.join(' · '):'Carga compatível na simulação';
+ $('fitInfo').innerHTML='<small>Limites fictícios da vaga</small><br><b>'+(validVector(cap)?fmt(cap[0])+' kg · '+dims(cap):'Sem dados')+'</b><br>'+note
+ }
+ if(!c){$('summary').textContent='Preencha o peso e as três medidas com valores positivos de até uma casa decimal. Informe o giro.';return}
+ const reasons=names.map((name,i)=>[name,items.filter(v=>{const cap=capacities.get(v.id);return validVector(cap)&&c[i]>cap[i]}).length]);
+ reasons.push(['Sem limite informado',items.filter(v=>!validVector(capacities.get(v.id))).length]);
+ const excluded=reasons.filter(x=>x[1]).map(([name,n])=>name.toLowerCase()+' ('+n+')').join(', ');
+ $('summary').textContent=items.length?(list.length?list.length+' de '+items.length+' vagas livres compatíveis.':'Nenhuma vaga compatível entre as '+items.length+' livres.')+(excluded?' Restrições por '+excluded+'. Uma vaga pode ter várias restrições.':''):'Nenhuma vaga livre neste filtro.';
+ const rules={high:'Giro alto favorece os níveis mais baixos, do N1 ao N4.',mid:'Giro médio prioriza N1 e N2, depois N3 e N4.',slow:'Giro baixo prioriza N3 e N4 para preservar os níveis inferiores.'};
+ $('reason').textContent={auto:rules[t]+' Dentro de cada grupo, vence o menor trajeto.',near:'Menor percurso. O giro desempata distâncias iguais. '+rules[t],low:'Nível mais baixo, depois menor trajeto. Esta opção substitui a preferência por giro.',floor:'Apenas N1, por distância. A preferência por giro não se aplica.'}[$('priority').value];
+ $('rank').innerHTML=list.slice(0,3).map(({v,d,cap},i)=>{
+ const percent=Math.round(c[0]/cap[0]*100);
+ return '<button data-id="'+v.id+'" class="'+(sel===v?'chosen':'')+'"><span class="row"><strong>'+(i?i+1+'ª opção':'1ª opção')+'</strong><b class="push">'+distanceText(d)+' · N'+v.n+'</b></span>'+(heat?'<small>Distância sem obstáculos do mapa de calor</small>':'')+'<b class="addr">'+v.id+'</b><small>Limite de '+fmt(cap[0])+' kg · '+fmt(cap[0]-c[0])+' kg restantes</small><i class="meter"><i style="width:'+percent+'%"></i></i><small>Espaço útil · '+dims(cap)+'</small><small>Folga L × P × A · '+cap.slice(1).map((n,j)=>fmt(n-c[j+1])).join(' × ')+' cm</small></button>'
+ }).join('')
+}
+$('profile').onchange=()=>{
+ const p=scenarios[$('profile').value];if(!p)return;
+ fields.forEach((k,i)=>$(k).value=p[i]);$('turn').value=p[4];recommendations()
+};
+for(const id of [...fields,'turn'])$(id).oninput=()=>{
+ $('profile').value='custom';recommendations()
+};
+$('jump').onclick=()=>$('allocation').scrollIntoView({block:'start'});
+$('backMap').onclick=()=>stage.scrollIntoView({block:'center'});
+function guidance(){
+ const r=route(sel,heat&&!allocationView),active=$('path').checked;
+ $('guide').textContent=!r?'Selecione uma vaga para ver o trajeto.':r.blocked?'Sem acesso · obstáculo em '+r.aisle:!active?'Trajeto oculto':((heat&&allocationView?'Alocação sem obstáculos · ':'')+'P · Buffer → '+r.aisle+' → '+sel.id+'   ·   ≈ '+distanceText(r.distance)+' no piso'+(r.extra?' · desvio de '+distanceText(r.extra):'')+(mode===1?' · Ver na planta ou 3D':mode===2?' · Linha sobreposta':''));
+ $('guide').title='Distância horizontal até a frente da vaga, sem elevação.';
+ $('source').classList.toggle('demo',demo);
+ recommendations();
+ $('zoomLoad').hidden=mode!==2;
+}
+for(const id of ['priority','zone'])$(id).onchange=guidance;
+$('origin').onchange=$('path').onchange=render;
+$('zoomLoad').onclick=()=>{reset();zoom=3.4;select(sel,true,allocationView)};
+
+function heatDetails(){
+ $('heatReturn').hidden=!heat;
+ const item=heatProduct(sel),source=[...moves.entries()].find(([,m])=>m.dest===sel)?.[0];
+ $('heatInfo').innerHTML=heat?(item?'<b>Giro '+bands[item.band].name+' · '+item.hits+' retiradas</b><br>SKU '+sel.sku+(moves.has(sel.id)?' → '+moves.get(sel.id).dest.id:''):source?'Destino simulado de '+source+' · SKU '+products.get(source).v.sku:''):'';
+}
+function details(){
+ guidance();
+ heatDetails();
+ $('fitInfo').hidden=heat&&!allocationView;
+ const v=sel,f=rows[v.f],idx=state(v);
+ $('address').innerHTML='<h2>'+v.id+'</h2><p>'+(f?f.name+' · Coluna '+pad(v.c)+' · Nível '+v.n:v.nome||'Área de devoluções')+'</p>';
+ $('detail').innerHTML=!f?(v.nome?'Área de chão provisória, sem vaga fixa.':'Palete de devolução · 1,20 × 1,00 m')+' Fora das 332 vagas.':
+ (demo?'<b>Simulação · '+states[idx]+'</b><br>'+(v.sku?'SKU '+v.sku+' · Lote EX-'+v.c+' · '+v.n*3+' un.':'Dados fictícios · Sem autorização de guarda'):
+ '<b>Ocupação desconhecida</b><br>Sem conexão com o WMS.')+'<br>Corredor '+('AB'.includes(f.street)?'A–B':'C–D')+' · '+(v.n===1?'Chão':'Longarina '+(v.n-1));
+ $('prev').disabled=!f||v.c===1;$('next').disabled=!f||v.c===f.n;$('near').hidden=!f;
+ let rack='<span></span>';
+ if(f){
+ const start=Math.max(1,Math.min(v.c-2,f.n-4));
+ for(let c=start;c<start+5;c++)rack+='<b>C'+pad(c)+'</b>';
+ for(let n=4;n;n--){rack+='<b>N'+n+'</b>';for(let c=start;c<start+5;c++){
+ const a=at(v.f,c,n);rack+='<button data-id="'+a.id+'" class="'+(a===v?'pick':'')+'" style="background:'+fill(a)+';color:'+(a!==v&&bandOf(a)?bandOf(a).ink:'#344358')+'" aria-label="'+a.id+' '+states[state(a)]+'" title="'+a.id+' · '+states[state(a)]+'">'+(a===v?'●':heatProduct(a)?.hits||['·','L','O','R','B'][state(a)])+'</button>'}}
+ }
+ $('rack').innerHTML=rack;
+ $('streets').innerHTML=FIL.map(r=>'<button data-row="'+r.k+'" class="'+(r===f?'active':'')+'"><b>'+r.n*4+' vagas</b><strong>'+r.name+'</strong><small>C01 – C'+pad(r.n)+' · '+(demo?VAGAS.filter(a=>a.f===r.k&&a.sample===1).length+' livres (simulação)':'4 níveis')+'</small></button>').join('');
+ $('legend').innerHTML=(demo?'<span class="demo">Dados fictícios</span>':'')+(heat?Object.values(bands).map(b=>'<span><i style="background:'+b.color+'"></i>Giro '+b.name+'</span>').join(''):'')+colors.map((color,i)=>demo===!!i&&!(heat&&i===2)?'<span><i style="background:'+color+'"></i>'+states[i]+'</span>':'').join('')+'<span><i style="background:#ffcf49"></i>Seleção</span><span class="push">'+(mode===2?(innerWidth<=640?'Arraste para girar ou amplie para mover':'Arraste para girar · Shift para mover'):'Arraste para mover')+'</span>';
+}
+const rect=(x,y,w,h,b,s='none',r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+b+'" stroke="'+s+'"/>';
+const label=(x,y,t,size=13,color='#344358',weight=600)=>'<text text-anchor="middle" dominant-baseline="central" x="'+x+'" y="'+y+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+color+'">'+t+'</text>';
+const group=(v,s)=>'<g data-id="'+v.id+'"><title>'+v.id+(v.f?' · '+states[state(v)]:'')+(heatProduct(v)?' · SKU '+v.sku+' · '+heatProduct(v).hits+' retiradas':'')+'</title>'+s+'</g>';
+const svg=(box,s)=>'<svg viewBox="'+box+'" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>';
+function plan(){
+ const X=x=>186+x*28,Y=y=>164+y*28;
+ let s=rect(18,164,168,280,'#edeaf1','#bbc0ce',4)+rect(186,164,840,280,'white','#9daec3')+
+ rect(886,24,140,140,'#e3ebf5','#a4b7cb')+rect(1026,24,140,420,'#fff1da','#d9b37c')+
+ label(956,83,'Expedição',17)+label(956,106,'5 × 5 m',13)+label(1123,265,'Buffer',18)+label(1123,285,'5 × 15 m')+
+ label(78,279,'Escritório',16)+label(78,302,'sobre a loja')+label(78,332,'Entrada →',13,'#811e37')+
+ label(102,466,'6 m')+label(606,466,'30 m  ·  Estoque')+label(1096,466,'5 m')+
+ label(285,58,'PLANTA PROVISÓRIA',15,'#811e37',700)+label(321,96,'C01   →   Sentido das colunas',18)+
+ rect(585,48,268,82,'#eef1f5','#c4cdd8',8)+label(719,89,'Área de descarga',17);
+ for(const b of BUF){let y=Y(b.y);s+=group(b,rect(1035,y,122,30,sel===b?'#ffcf49':'#f5ce94','#bf8d49',5)+label(1096,y+15,b.id.slice(7),12))}
+ for(const a of COR){const x=X(a.x),y=Y(a.y);s+=group(a,'<g stroke-dasharray="7 5">'+rect(x,y,a.w*28,a.d*28,a===sel?'#ffe699':'#e6f4f0','#81b8aa')+'</g>'+label(x+a.w*14,y+a.d*14-14,a.nome+'   ·   Área provisória',15,'#296959'))}
+ for(const f of FIL){const y=Y(f.y),end=xPos(f,f.n)+W;
+ s+='<g opacity="'+(!focus||focus===f.k?1:.36)+'">'+rect(125,y+2,57,29,f.cor,'none',5)+label(153,y+16,f.street+' · '+f.k,14,'white');
+ for(let c=1;c<=f.n;c++){const x=X(xPos(f,c)),v=at(f.k,c,level);
+ s+=group(v,rect(x+1,y+2,W*28-2,29.6,fill(v),v===sel?'#593605':'#a4b3c6',3)+label(x+16,y+17,pad(c),15,sel!==v&&bandOf(v)?bandOf(v).ink:'#344358'))}
+ for(const yy of [y,y+31.6])s+=rect(X(f.xL),yy,28*(end-f.xL),2,'#ff5a00');
+ for(const m of montantes(f))for(const yy of [y,y+29.6])s+=rect(X(m),yy,3,4,'#1f4e9c');
+ s+='</g>'}
+ return svg('0 0 1184 490',s+trail((x,y)=>[X(x),Y(y)]))
+}
+function front(){
+ const f=rows[focus||sel.f]||FIL[0],w=1040/f.n;
+ let s=label(580,40,f.name+'   /   '+f.n+' colunas   ·   '+f.n*4+' vagas',23);
+ for(let c=1;c<=f.n;c++){
+ const x=70+(c-1)*w;s+=label(x+w/2,87,'C'+pad(c),15);
+ for(let n=1;n<=4;n++){
+ const y=103+(4-n)*80,v=at(f.k,c,n);
+ s+=group(v,rect(x+3,y,w-6,70,fill(v),sel===v?'#694100':'#acb8c9',4)+label(x+w/2,y+36,sel===v?'●':heatProduct(v)?.hits||['–','L','O','R','B'][state(v)],18,sel!==v&&bandOf(v)?bandOf(v).ink:'#344358'));
+ if(c===1)s+=label(39,y+35,'N'+n,18)
+ }}
+ for(let n=1;n<4;n++)s+=rect(70,96+80*n,1040,6,'#ff5a00');
+ for(let c=0;c<f.n;c+=2)s+=rect(68+c*w,98,5,324,'#1f4e9c');
+ return svg('0 0 1184 490',s+rect(1108,98,5,324,'#1f4e9c')+label(590,459,'Escritório   →   Portão',16))
+}
+function warehouse(fast=false){
+ const a=Math.cos(angle),b=Math.sin(angle),t=Math.sin(tilt),u=Math.cos(tilt);
+ const scale=Math.min(1100/(41*Math.abs(a)+15*Math.abs(b)),485/((41*Math.abs(b)+15*Math.abs(a))*t+5*u));
+ function point(x,y,z){x-=14.5;y-=2.5;return [592+scale*(x*a-y*b),265+scale*((x*b+y*a)*t-(z-1)*u)]}
+ function poly(p,col,line='#27394f55'){return '<polygon points="'+p.map(q=>q.join(',')).join(' ')+'" fill="'+col+'" stroke="'+line+'" stroke-width=".42"/>'}
+ function box(x,y,z,w,d,h,col){
+ const pts=k=>[point(x,y,k),point(x+w,y,k),point(x+w,y+d,k),point(x,y+d,k)];
+ const l=pts(z),r=pts(z+h);
+ let s='';
+ if(h)for(const i of [a>0?2:0,b>0?1:3]){
+ const j=(i+1)%4,p=[l[i],l[j],r[j],r[i]];
+ s+=poly(p,col)+(i%2?poly(p,'#162e5333','none'):'')}
+ return s+poly(r,col)+(h?poly(r,'#ffffff35','none'):'')
+ }
+ function cargo(v,fast){
+ const x=v.x+.05,y=v.y+.07,z=(v.n-1)*H,w=W-.10,d=D-.14;
+ const front=a>=0?y+d:y;
+ const face=(x1,z1,w1,h1,c)=>poly([[x1,front,z1],[x1+w1,front,z1],[x1+w1,front,z1+h1],[x1,front,z1+h1]].map(p=>point(...p)),c,'none');
+ const tier=(v.c+v.n)%3===0?1:2,cols=v.c%3===1?1:2,ht=[.71,.82,.92][(v.c+v.n)%3]/tier;
+ let out=box(x,y,z,w,d,.14,'#956237');
+ if(!fast){
+ out+=face(x,z+.105,w,.04,'#ecc48a')+face(x,z,w,.025,'#d5a05a');
+ for(const k of [.12,.56])out+=face(x+w*k,z+.025,w*.32,.08,'#523627')
+ }
+ const shades=['#d49a59','#c6884c','#dda76d','#bd8147'];
+ for(let j=0;j<(fast?1:tier);j++)for(let i=0;i<(fast?1:cols);i++){
+ const width=fast?w:w/cols,high=fast?ht*tier:ht;
+ const xx=x+(b>0?i:fast?0:cols-i-1)*width+.018,zz=z+.15+j*high;
+ const ww=width-.036,hh=high-.025;
+ out+=box(xx,y+.02,zz,ww,d-.04,hh,shades[(i+j+v.c+v.n)%4]);
+ if(fast)continue;
+ const band=xx+ww*.45;
+ out+=poly([[band,y+.02],[band+.074,y+.02],[band+.074,y+d-.02],[band,y+d-.02]].map(p=>point(...p,zz+hh)),'#f3cf94','none');
+ out+=face(band,zz+hh-.105,.074,.105,'#e9bd7f');
+ if(i===0&&j===0){
+ out+=face(xx+.045,zz+.07,.24,.14,'#fff9e8');
+ for(const k of [.074,.1,.14,.16,.21,.24])out+=face(xx+k,zz+.095,.012,.075,'#373433')
+ }
+ }
+ return out
+ }
+ let s=box(-6,0,0,6,10,0,'#e8e4ec')+box(0,0,0,30,10,0,'#f6f8fb')+box(25,-5,0,5,5,0,'#dbe7f4')+box(30,-5,0,5,15,0,'#fff0d4');
+ for(const v of [...COR,...BUF])s+=group(v,box(v.x,v.y,0,v.w,v.d,v.nome?0:.9,sel===v?'#ffcf49':v.nome?'#c6e8de':'#f2bd74'));
+ for(const f of FIL)if(!focus||focus===f.k){
+ const end=xPos(f,f.n)+W;
+ s+=poly([[f.xL,f.y],[end,f.y],[end+.32,f.y+D+.35],[f.xL+.32,f.y+D+.35]].map(p=>point(...p,0)),'#233c5a22','none')
+ }
+ let marker='',tags='',labels=[];
+ for(const f of [...FIL].sort((l,r)=>(l.y-r.y)*a)){
+ if(focus&&focus!==f.k)continue;
+ const end=xPos(f,f.n)+W;
+ const back=f.y+(a>0?0:D);
+ s+='<g pointer-events="none">';
+ for(let n=1;n<4;n++)s+=box(f.xL,back,n*H-.12,end-f.xL,.055,.12,'#ff5a00');
+ for(const x of montantes(f))s+=box(x,back,0,MONT,MONT,4.78,'#1f4e9c');
+ s+='</g>';
+ for(let i=1;i<=f.n;i++){
+ const c=b>=0?i:f.n+1-i;
+ for(let n=1;n<=4;n++){
+ const v=at(f.k,c,n),shape=box(v.x+.04,v.y+.05,(n-1)*H,W-.08,D-.1,H-.13,fill(v));
+ const occupied=demo&&!heat&&v.sample===2;
+ const deck=box(v.x+.02,v.y+.02,(n-1)*H,W-.04,D-.04,.035,fill(v));
+ const hit='<g opacity="'+(occupied?0:bandOf(v)?1:(demo ? .22 : .5))+'">'+shape+'</g>';
+ s+=group(v,deck+hit+(occupied?cargo(v,fast):''));
+ if(v===sel){
+ const h=(n-1)*H,yy=v.y+(a>0?D:0);
+ const frame=[[v.x,yy,h],[v.x+W,yy,h],[v.x+W,yy,h+H],[v.x,yy,h+H],[v.x,yy,h]].map(p=>point(...p));
+ marker=line(frame,'#6b3c0b',5)+line(frame,'#ffda35',3)
+ }
+ }}
+ const y=f.y+(a>0?D:0);
+ s+='<g pointer-events="none">';
+ for(let n=1;n<4;n++)s+=box(f.xL,y,n*H-.12,end-f.xL,.055,.12,'#ff5a00');
+ for(const x of montantes(f))s+=box(x,y,0,MONT,MONT,4.78,'#1f4e9c');
+ const [x1,y1]=point(b>0?end:f.xL,y,5);
+ s+='</g>';
+ let tx=x1;
+ while(labels.some(([x,y])=>Math.abs(tx-x)<36&&Math.abs(y1-y)<25))tx+=x1<590?37:-37;
+ labels.push([tx,y1]);
+ tags+=rect(tx-16,y1-11,32,22,f.cor,'none',4)+label(tx,y1,f.k,13,'white')
+ }
+ return svg('0 0 1184 535',s+'<g opacity=".85" pointer-events="none">'+trail(point)+marker+tags+'</g>')
+}
+function transform(){stage.firstChild.style.transform='translate('+dx+'px,'+dy+'px) scale('+zoom+')'}
+function reset(){zoom=1;dx=dy=0;angle=-.32;tilt=.78}
+function render(){
+ overview();
+ $('rotate').hidden=mode!==2;$('level').disabled=mode!==0;$('level').value=level;
+ $('street').value=focus;$('street').options[0].disabled=mode===1;
+ document.querySelectorAll('[data-mode]').forEach(el=>{el.classList.toggle('on',+el.dataset.mode===mode);el.setAttribute('aria-pressed',+el.dataset.mode===mode)});
+ stage.innerHTML=[plan,front,warehouse][mode]();transform();details()
+}
+function select(v,center=false,allocation=false){
+ if(!v)return;
+ allocationView=heat&&allocation;
+ if(sel!==v)$('query').value=v.id;
+ $('msg').textContent='';sel=v;
+ if(v.f){level=v.n;if(focus||mode===1)focus=v.f}
+ else{focus='';if(mode===1){mode=0;reset()}}
+ render();
+ if((center&&(zoom>1||dx!==0||dy!==0))){
+ const el=stage.querySelector('[data-id="'+v.id+'"]');
+ if(el){const r=el.getBoundingClientRect(),s=stage.getBoundingClientRect();dx+=s.x+s.width/2-r.x-r.width/2;dy+=s.y+s.height/2-r.y-r.height/2;transform()}
+ }
+}
+$('search').onsubmit=e=>{
+ e.preventDefault();const q=$('query').value.trim().toUpperCase();
+ const m=q.match(/^(PE|EC|DC|PD|A|B|C|D)[ -]*C?(\d{1,2})(?:[ -]*N([1-4]))?$/);
+ let v=byId.get(q);
+ if(m)v=at(m[1].length===1?FIL['ABCD'.indexOf(m[1])].k:m[1],+m[2],+(m[3]||level));
+ if(demo&&/^\d{5}$/.test(q))v=VAGAS.find(a=>a.sku===q);
+ if(!v){$('msg').textContent=['RECEBIMENTO','BUFFER-01'].includes(q)?'Área sem posição confirmada. Seleção anterior mantida.':'Busca sem resultado. Tente PE-C01-N1 ou A01. Seleção anterior mantida.';return}
+ if(heat&&heatProduct(v)){inspected=v.id;if($('heatFilter').value!=='all'&&$('heatFilter').value!==heatProduct(v).band)$('heatFilter').value='all';if(!moves.has(v.id))$('improveOnly').checked=false}
+ reset();select(v,true);if(compact9.matches&&!heat){$('query').blur();stage.closest('article').scrollIntoView({block:'start'})}if(heat){if(heatProduct(v))$('analysisPane').scrollIntoView({block:'start'});else stage.scrollIntoView({block:'center'})}
+};
+$('source').onchange=()=>{demo=!!$('source').selectedIndex;if(!demo){heat=false;allocationView=false;inspected=''}$('query').value='';$('msg').textContent='';$('query').placeholder=demo?'Endereço ou SKU fictício · '+VAGAS.find(v=>v.sku).sku:'Buscar endereço · PE-C01-N1';render()};
+function chooseRow(k){focus=k;reset();if(k)select(at(k,Math.min(sel.c||1,rows[k].n),level),innerWidth<=640);else render()}
+$('street').onchange=e=>chooseRow(e.target.value);
+$('level').onchange=e=>{level=+e.target.value;if(sel.f)select(at(sel.f,sel.c,level));else render()};
+for(const [id,d] of [['prev',-1],['next',1]]){
+ $(id).onclick=()=>select(at(sel.f,sel.c+d,level),true);
+ $(d<0?'minus':'plus').onclick=()=>{const z=Math.max(.45,Math.min(5,zoom*1.3**d));dx*=z/zoom;dy*=z/zoom;zoom=z;transform()};
+ $(d<0?'left':'right').onclick=()=>{angle+=d*Math.PI/6;select(sel,true,allocationView)}
+}
+$('fit').onclick=()=>{reset();transform();render()};
+let drag=null,moved=false;
+const compact9=matchMedia('(max-width:1100px), (pointer:coarse)');
+if(compact9.matches)mode=0;
+$('tune9').onclick=()=>{
+ const opened=$('schedule').classList.toggle('tuning9');
+ $('tune9').setAttribute('aria-expanded',String(opened));
+ $('tune9').textContent=opened?'Recolher ajustes −':'Custos, tempos e margem +'
+};
+const expand9=$('expand9');
+function toggle9(){
+ const active=document.body.classList.toggle('focus9');
+ expand9.textContent=active?'Voltar':'Ampliar';
+ for(const el of document.querySelectorAll('header,main > :not(.layout),aside'))el.inert=active;
+ dx=dy=0;zoom=1;transform();
+ expand9.focus({preventScroll:true})
+}
+expand9.onclick=toggle9;
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focus9'))toggle9()});
+const points9=new Map();
+let pinch9=null,frame9=0;
+function pair9(){
+ const [a,b]=points9.values();
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+}
+function finish9(){
+ if(frame9){cancelAnimationFrame(frame9);frame9=0}
+ if(drag&&moved&&mode===2){stage.innerHTML=warehouse();transform()}
+ drag=null
+}
+stage.onpointerdown=e=>{
+ if(e.pointerType==='touch'){
+ if(points9.size>=2)return;
+ points9.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(points9.size===2){
+ finish9();moved=true;
+ for(const id of points9.keys())stage.setPointerCapture(id);
+ const r=stage.getBoundingClientRect();
+ pinch9={...pair9(),zoom,dx,dy,cx:r.left+r.width/2,cy:r.top+r.height/2};
+ return
+ }
+ }
+ drag=[e.clientX,e.clientY,dx,dy,angle,tilt,e.pointerId];moved=false
+};
+stage.onpointermove=e=>{
+ if(points9.has(e.pointerId))points9.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch9){
+ const p=pair9(),a=pinch9;
+ zoom=Math.max(.45,Math.min(5,a.zoom*p.d/a.d));
+ dx=p.x-a.cx-(a.x-a.cx-a.dx)*zoom/a.zoom;
+ dy=p.y-a.cy-(a.y-a.cy-a.dy)*zoom/a.zoom;
+ transform();return
+ }
+ if(!drag||e.pointerId!==drag[6])return;
+ const x=e.clientX-drag[0],y=e.clientY-drag[1];
+ if(!moved&&Math.hypot(x,y)<5)return;
+ moved=true;stage.setPointerCapture(e.pointerId);
+ if(mode===2&&!e.shiftKey&&!(e.pointerType==='touch'&&zoom>1)){
+ angle=drag[4]+x*.009;tilt=Math.max(.15,Math.min(1.48,drag[5]+y*.008));
+ if(!frame9)frame9=requestAnimationFrame(()=>{frame9=0;if(mode===2){stage.innerHTML=warehouse(true);transform()}})
+ }else{dx=drag[2]+x;dy=drag[3]+y;transform()}
+};
+function release9(e){
+ if(points9.delete(e.pointerId))pinch9=null;
+ if(drag&&e.pointerId===drag[6])finish9()
+}
+window.onpointerup=window.onpointercancel=release9;
+function clear9(){points9.clear();pinch9=null;finish9()}
+window.addEventListener('blur',clear9);
+let width9=innerWidth;
+window.addEventListener('resize',()=>{
+ if(width9===innerWidth)return;
+ width9=innerWidth;clear9();
+ dx=dy=0;zoom=1;transform()
+});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-id],[data-mode],[data-row]');if(!el||moved&&stage.contains(el))return;
+ const d=el.dataset;
+ if(d.mode!==undefined){mode=+d.mode;reset();
+ if(mode===1){focus=sel.f||'PE';if(!sel.f){select(at(focus,1,level));return}}
+ select(sel,false,allocationView);if(compact9.matches)stage.closest('article').scrollIntoView({block:'start'});return}
+ if(d.row){chooseRow(d.row);return}
+ const allocation=$('rank').contains(el);
+ if(allocation){reset();$('query').value=d.id;$('path').checked=true;if(mode===1)mode=0;focus='';stage.scrollIntoView({block:'center'})}
+ select(byId.get(d.id),!stage.contains(el),allocation)
+});
+$('source').selectedIndex=1;
+$('path').checked=true;
+$('query').placeholder='Endereço ou SKU fictício · '+VAGAS.find(v=>v.sku).sku;
+select(at('PD',10,2));
+</script></html>
