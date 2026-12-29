@@ -194,13 +194,27 @@
       { id: 'plan', t: 'Painel de Envios', d: 'Transportadoras, prazos, coletas e fotos', u: PAINEL, painel: 1, fora: 1 }
     ] },
     dev: { t: 'Devoluções', d: 'Escolha o que vai fazer', itens: [
+      { id: 'dev', t: 'Shopee · R32M', d: 'Devoluções reais · Somente consulta', filaShopee: true },
       { id: 'dev', t: 'Devoluções · Treino', d: 'Câmera e parecer · Dados fictícios · Conta Google de teste', u: 'https://script.google.com/macros/s/AKfycbx-bIyDCEhiz_eGg8cAEcpN_BTILXuqu7ie2YZtU4fjOKmeZ3uDwylYIXZbFU7u_sI/exec', fora: 1 },
       { id: 'rec2', t: 'Reclamações ML', d: 'Acompanhamento no Asana', u: 'https://app.asana.com/1/1210824816591397/project/1220850079200583', fora: 1 }
     ] }
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const icone = id => '<div class="ic"><svg viewBox="0 0 24 24">' + I[id] + '</svg></div>';
+// Botão no submenu dev. O formulário segue para o projeto de leitura do próprio app.
+function abrirFilaShopee(){
+ if(!S||!S.token||!pode('dev'))return;
+ const f=document.createElement('form'),i=document.createElement('input');
+ f.method='post';f.action='https://script.google.com/macros/s/AKfycbwaEdh5aEyEvirVpM2IqpLR34sdGOk5-kyM82WAWxN1pF59nC-mgA1QRTlaJnJ6OMyEcQ/exec';f.target='_blank';f.rel='noopener noreferrer';
+ i.type='hidden';i.name='sessao';i.value=S.token;
+ f.appendChild(i);document.body.appendChild(f);
+ try{f.submit()}finally{i.value='';f.remove()}
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#p10shopee'))abrirFilaShopee();
+});
   function bloco(a) {
+    if (a.filaShopee) return '<button type="button" class="app" id="p10shopee">' + icone(a.id) + '<b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></button>';
     if (a.sim9) return '<button type="button" class="app" id="sim9">' + icone('mapa') + '<b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></button>';
     const pend = !a.sub && !a.u && !a.cfg;
     const cls = 'app' + (a.dest ? ' dest' : '') + (pend ? ' pend' : '');
