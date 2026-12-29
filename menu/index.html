@@ -124,7 +124,7 @@
     try { const r = await api('login', { nome: n, senha: s }); localStorage.setItem('op_ult', n); guardar({ token: r.token, nome: r.nome, gestor: r.gestor, modulos: r.modulos }); try { sessionStorage.setItem('op_ok', '1'); } catch (e) { } limparQuadros(); iniciar(); }
     catch (e) { er.textContent = e.message; }
   }
-  function sair() { fechar9(); guardar(null); limparQuadros(); telaLogin(); }
+  function sair() { fecharDev(); fechar9(); guardar(null); limparQuadros(); telaLogin(); }
   // ---------- telas ----------
   const demo9 = document.getElementById('demo9');
   let tentativa9 = 0;
@@ -201,17 +201,71 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const icone = id => '<div class="ic"><svg viewBox="0 0 24 24">' + I[id] + '</svg></div>';
 // Botão no submenu dev. O formulário segue para o projeto de leitura do próprio app.
-function abrirFilaShopee(){
- if(!S||!S.token||!pode('dev'))return;
- const f=document.createElement('form'),i=document.createElement('input');
- f.method='post';f.action='https://script.google.com/macros/s/AKfycbwaEdh5aEyEvirVpM2IqpLR34sdGOk5-kyM82WAWxN1pF59nC-mgA1QRTlaJnJ6OMyEcQ/exec';f.target='_blank';f.rel='noopener noreferrer';
- i.type='hidden';i.name='sessao';i.value=S.token;
- f.appendChild(i);document.body.appendChild(f);
- try{f.submit()}finally{i.value='';f.remove()}
+let devFrame=null,devId='',devTimer,devCamera=null;
+function pararLeitorDev(){
+ if(devCamera){devCamera.ativo=false;devCamera.el.remove();if(devCamera.stream)devCamera.stream.getTracks().forEach(t=>t.stop());devCamera=null}
 }
-document.addEventListener('click',e=>{
- if(e.target.closest('#p10shopee'))abrirFilaShopee();
+function fecharDev(){
+ pararLeitorDev();clearTimeout(devTimer);devId='';
+ if(devFrame){devFrame.remove();devFrame=null;document.getElementById('fora').hidden=false}
+}
+function abrirFilaShopee(push=true){
+ const destino='https://script.google.com/macros/s/AKfycbwaEdh5aEyEvirVpM2IqpLR34sdGOk5-kyM82WAWxN1pF59nC-mgA1QRTlaJnJ6OMyEcQ/exec';
+ if(!S||!S.token||!pode('dev')||!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(destino))return;
+ fecharDev();
+ Object.values(quadros).forEach(x=>x.style.display='none');
+ atualUrl='';document.getElementById('fora').hidden=true;
+ document.getElementById('app').classList.add('on');document.getElementById('titulo').textContent='Devoluções';
+ const frame=document.createElement('iframe');
+ devId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+ frame.name='dev'+devId;frame.title='Devoluções';frame.style.display='block';devFrame=frame;
+ document.getElementById('quadros').appendChild(frame);
+ if(push)history.pushState({s:'dev',filaDev:true},'');
+ const f=document.createElement('form');f.method='post';f.action=destino;f.target=frame.name;f.referrerPolicy='no-referrer';
+ for(const [k,v] of [['sessao',S.token],['ponte',devId]]){
+  const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.appendChild(i);
+ }
+ document.body.appendChild(f);try{f.submit()}finally{f.replaceChildren();f.remove()}
+ devTimer=setTimeout(()=>{if(devFrame===frame){fecharDev();fecharApp();sub('dev',false)}},300000);
+}
+async function cameraDev(responder){
+ pararLeitorDev();
+ const el=document.createElement('div'),c={el,ativo:true};devCamera=c;
+ el.className='scn-ov';el.innerHTML='<div class="scn-caixa"><div class="scn-topo"><b>Ler etiqueta</b><button class="scn-x">Fechar</button></div><div class="scn-video"><video playsinline muted></video><div class="scn-alvo"></div></div><div class="scn-aviso" role="status">Abrindo a câmera…</div><div class="scn-dig"><input placeholder="Digite ou bipe a etiqueta"><button class="scn-ok">Buscar</button></div></div>';
+ document.body.appendChild(el);
+ const v=el.querySelector('video'),a=el.querySelector('.scn-aviso'),inp=el.querySelector('input');
+ el.querySelector('.scn-x').onclick=pararLeitorDev;
+ const enviar=val=>{if(c.ativo&&val.length)responder(val)};
+ el.querySelector('.scn-ok').onclick=()=>enviar([inp.value.trim()].filter(Boolean));
+ inp.onkeydown=e=>{if(e.key==='Enter')el.querySelector('.scn-ok').click()};
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});
+  if(!c.ativo){stream.getTracks().forEach(t=>t.stop());return}
+  c.stream=stream;v.srcObject=stream;await v.play();
+  if(!window.BarcodeDetector)throw Error('leitor');
+  const fm=await BarcodeDetector.getSupportedFormats(),det=new BarcodeDetector({formats:['qr_code','code_128','data_matrix','code_39','itf','ean_13'].filter(x=>fm.includes(x))});
+  a.textContent='Aponte para o QR ou código de barras da etiqueta.';
+  let anterior='',tempo=0;
+  while(c.ativo){
+   const vals=(await det.detect(v)).map(x=>x.rawValue).filter(x=>x&&x.length<=1000);
+   if(vals.length&&(anterior!==vals.join('|')||Date.now()-tempo>2500)){tempo=Date.now();anterior=vals.join('|');enviar(vals)}
+   await new Promise(r=>setTimeout(r,280));
+  }
+ }catch(_){if(c.stream)c.stream.getTracks().forEach(t=>t.stop());a.textContent='Câmera ou leitor indisponível. Digite o código ou use o leitor externo.'}
+}
+window.addEventListener('message',e=>{
+ const m=e.data||{};
+ if(!devFrame||!devId||m.ponte!==devId||!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin))return;
+ try{let w=e.source;if(!w||w===devFrame.contentWindow)return;for(let i=0;i<5&&w!==devFrame.contentWindow;i++)w=w.parent;if(w!==devFrame.contentWindow)return}catch(_){return}
+ if(m.tipo==='dev-ler')cameraDev(codigos=>e.source.postMessage({tipo:'dev-codigos',ponte:m.ponte,codigos},e.origin));
+ if(m.tipo==='dev-achou')pararLeitorDev();
+ if(m.tipo==='dev-tente'&&devCamera)devCamera.el.querySelector('.scn-aviso').textContent='Código não encontrado. Aponte para outro código da etiqueta.';
+ if(m.tipo==='dev-atualizar')abrirFilaShopee(false);
 });
+window.addEventListener('popstate',()=>{if(devFrame)fecharDev()},true);
+window.addEventListener('pagehide',fecharDev);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pararLeitorDev()});
+document.addEventListener('click',e=>{if(e.target.closest('#p10shopee'))abrirFilaShopee()});
   function bloco(a) {
     if (a.filaShopee) return '<button type="button" class="app" id="p10shopee">' + icone(a.id) + '<b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></button>';
     if (a.sim9) return '<button type="button" class="app" id="sim9">' + icone('mapa') + '<b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></button>';
@@ -289,7 +343,7 @@ document.addEventListener('click',e=>{
   });
   const quadros = {}; let atualUrl = '';
   function limparQuadros() { Object.keys(quadros).forEach(k => { quadros[k].remove(); delete quadros[k]; }); }
-  function abrirApp(url, titulo, push) {
+  function abrirApp(url, titulo, push) { fecharDev();
     Object.values(quadros).forEach(f => f.style.display = 'none');
     let f = quadros[url];
     if (!f) { f = document.createElement('iframe'); f.src = url; f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation'; document.getElementById('quadros').appendChild(f); quadros[url] = f; }
@@ -297,14 +351,14 @@ document.addEventListener('click',e=>{
     document.getElementById('titulo').textContent = titulo; document.getElementById('app').classList.add('on');
     if (push) history.pushState({ s: (history.state && history.state.s) || '', app: url, t: titulo }, '');
   }
-  function fecharApp() { document.getElementById('app').classList.remove('on'); atualUrl = ''; }
+  function fecharApp() { fecharDev(); document.getElementById('app').classList.remove('on'); atualUrl = ''; }
   document.addEventListener('click', e => {
     const a = e.target.closest('a[data-abrir]'); if (!a) return;
     e.preventDefault(); abrirApp(a.href, a.dataset.t, true);
   });
-  document.getElementById('inicio').addEventListener('click', () => history.back());
+  document.getElementById('inicio').addEventListener('click', () => { if(devFrame){fecharApp();sub('dev',false);history.replaceState({s:'dev'},'');return}history.back() });
   document.getElementById('fora').addEventListener('click', () => { if (atualUrl) window.open(atualUrl, '_blank'); });
-  window.addEventListener('popstate', e => { if (!S) return; const st = e.state || {}; if (st.app) { abrirApp(st.app, st.t, false); return; } fecharApp(); const k = st.s; k === 'cfg' ? config(false) : k ? sub(k) : home(); });
+  window.addEventListener('popstate', e => { if (!S) return; const st = e.state || {}; if(st.filaDev){abrirFilaShopee(false);return} if (st.app) { abrirApp(st.app, st.t, false); return; } fecharApp(); const k = st.s; k === 'cfg' ? config(false) : k ? sub(k) : home(); });
   function iniciar() {
     document.getElementById('quem').innerHTML = esc(S.nome) + (S.gestor ? ' · gestor' : '') + '<button id="sair" onclick="sair()">Sair</button>';
     home();
