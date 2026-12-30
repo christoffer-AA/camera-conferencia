@@ -74,6 +74,7 @@
   // Link do Painel de Envios: tem chave de acesso, então não fica no código público.
   try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get('painel')) { localStorage.setItem('painel_url', h.get('painel')); history.replaceState(null, '', location.pathname); } } catch (e) { }
   const PAINEL = (() => { try { return localStorage.getItem('painel_url') || ''; } catch (e) { return ''; } })();
+  const PRE04 = 'https://script.google.com/macros/s/AKfycbyRczjjjkLENiNhWH8gpr8cotLFYlubKilbNLno4Z5722-Tyf6OGeT2a04TbkJfNCVSmw/exec';
   const CONF = 'https://script.google.com/macros/s/AKfycbxYYOvM34umJVI_07u7F14rOfUX6-DsJKrpJjG34VDl9EgEIa_cxsyK95xRVoZMlwZ0KA/exec';   // app de conferência (login único)
   const PRE = 'https://script.google.com/macros/s/AKfycbzxbs9Fdl_rMMt-VJLw0RLLUN2fhugz06ihgy4UmWovkRHWSYzs4SLl9zIdJSomq4syZg/exec';
   const EST = 'https://script.google.com/macros/s/AKfycbw6xROT1p9QFORfLjTqvwJcnATH0PBvRv1bqktFUnOhmThZr5wmaZ2t6a3_pUZhjnkcJw/exec';
@@ -184,8 +185,8 @@
   }
   const SUB = {
     pre: { t: 'Pré-separação', d: 'Escolha onde vai separar', itens: [
-      { id: 'cam', t: 'Tablet ou celular', d: 'Câmera: bipa o SKU/EAN, fotos do EAN e foto final', u: '../pre/', dest: 1 },
-      { id: 'lista', t: 'Computador com leitor', d: 'Só bipando com o leitor de código de barras, sem foto', u: '../pre/pc.html' }
+      { id: 'cam', t: 'Tablet ou celular', d: 'Câmera: bipa o SKU/EAN, fotos do EAN e foto final', u: PRE04+'?pre04=tablet', pre04: true, dest: 1 },
+      { id: 'lista', t: 'Computador com leitor', d: 'Só bipando com o leitor de código de barras, sem foto', u: PRE04+'?pre04=pc', pre04: true }
     ] },
     conf: { t: 'Conferência expedição', d: 'Escolha como vai conferir', itens: [
       { id: 'cam', t: 'Câmera · Bipe a DANFE', d: 'Conferir bipando a DANFE e os produtos', u: '../', dest: 1 },
@@ -290,7 +291,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#p10shopee'))abrirFil
     if (a.cfg) return '<button class="' + cls + '" data-cfg="1">' + conteudo + '</button>';
     if (a.sub) return '<button class="' + cls + '" data-sub="' + a.sub + '">' + conteudo + '</button>';
     if (pend) return '<button class="' + cls + '" data-pend="' + (a.painel ? 'painel' : '1') + '">' + conteudo + '</button>';
-    const u = a.fora ? a.u : comSessao(a.u);
+    const u = a.fora || a.pre04 ? a.u : comSessao(a.u);
     return '<a class="' + cls + '" href="' + esc(u) + '"' + (a.fora ? ' target="_blank" rel="noopener"' : ' data-abrir="1"') + ' data-t="' + esc(a.t) + '">' + conteudo + '</a>';
   }
   function home() {
@@ -358,21 +359,42 @@ document.addEventListener('click',e=>{if(e.target.closest('#p10shopee'))abrirFil
   });
   const quadros = {}; let atualUrl = '';
   function limparQuadros() { Object.keys(quadros).forEach(k => { quadros[k].remove(); delete quadros[k]; }); }
-  function abrirApp(url, titulo, push) { fecharDev();
+  function modo04(url) {
+    return url===PRE04+'?pre04=pc'?'pc':url===PRE04+'?pre04=tablet'?'tablet':'';
+  }
+  function enviar04(url,alvo) {
+    const modo=modo04(url);
+    if(!modo) return;
+    if(!S || !S.token || !pode('pre')) {
+      alert('Acesso indisponível. Confira seu login e a permissão de Pré-separação.');
+      return;
+    }
+    const form=document.createElement('form');
+    form.method='post'; form.action=PRE04; form.target=alvo;
+    for(const [name,value] of Object.entries({pre04:modo,sessao:S.token})){
+      const campo=document.createElement('input');
+      campo.type='hidden'; campo.name=name; campo.value=value; form.appendChild(campo);
+    }
+    document.body.appendChild(form);
+    try { form.submit(); } finally { form.remove(); }
+  }
+  function abrirApp(url, titulo, push) {
+    if(modo04(url) && (!S || !S.token || !pode('pre'))) { alert('Acesso indisponível. Confira sua permissão.'); return; }
+    fecharDev();
     Object.values(quadros).forEach(f => f.style.display = 'none');
     let f = quadros[url];
-    if (!f) { f = document.createElement('iframe'); f.src = url; f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation'; document.getElementById('quadros').appendChild(f); quadros[url] = f; }
+    if (!f) { f = document.createElement('iframe'); if(modo04(url)) f.name='pre04_'+crypto.randomUUID(); else f.src = url; f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation'; document.getElementById('quadros').appendChild(f); quadros[url] = f; if(modo04(url)) enviar04(url,f.name); }
     f.style.display = 'block'; atualUrl = url;
     document.getElementById('titulo').textContent = titulo; document.getElementById('app').classList.add('on');
     if (push) history.pushState({ s: (history.state && history.state.s) || '', app: url, t: titulo }, '');
   }
-  function fecharApp() { fecharDev(); document.getElementById('app').classList.remove('on'); atualUrl = ''; }
+  function fecharApp() { if(modo04(atualUrl) && quadros[atualUrl]) { quadros[atualUrl].remove(); delete quadros[atualUrl]; } fecharDev(); document.getElementById('app').classList.remove('on'); atualUrl = ''; }
   document.addEventListener('click', e => {
     const a = e.target.closest('a[data-abrir]'); if (!a) return;
     e.preventDefault(); abrirApp(a.href, a.dataset.t, true);
   });
   document.getElementById('inicio').addEventListener('click', () => { if(devFrame){fecharApp();sub('dev',false);history.replaceState({s:'dev'},'');return}history.back() });
-  document.getElementById('fora').addEventListener('click', () => { if (atualUrl) window.open(atualUrl, '_blank'); });
+  document.getElementById('fora').addEventListener('click', () => { if(modo04(atualUrl)) enviar04(atualUrl,"_blank"); else if (atualUrl) window.open(atualUrl, '_blank'); });
   window.addEventListener('popstate', e => { if (!S) return; const st = e.state || {}; if(st.filaDev){abrirFilaShopee(false);return} if (st.app) { abrirApp(st.app, st.t, false); return; } fecharApp(); const k = st.s; k === 'cfg' ? config(false) : k ? sub(k) : home(); });
   function iniciar() {
     document.getElementById('quem').innerHTML = esc(S.nome) + (S.gestor ? ' · gestor' : '') + '<button id="sair" onclick="sair()">Sair</button>';
