@@ -83,7 +83,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const S = (() => { try { return JSON.parse(localStorage.getItem('op_sessao') || 'null'); } catch (e) { return null; } })();
-  let L = null, filtro = 'todos', dataSel = '', busca = '', atual = null, prova = {}, hist = {};
+  let geracao04 = 0, L = null, filtro = 'todos', dataSel = '', busca = '', atual = null, prova = {}, hist = {};
   const PROVA_K = 'pre_prova';
   try { prova = JSON.parse(localStorage.getItem(PROVA_K) || '{}'); } catch (e) { prova = {}; }
   const guardarProva = () => { try { localStorage.setItem(PROVA_K, JSON.stringify(prova)); } catch (e) { } };
@@ -119,8 +119,9 @@
     }));
     return r;
   }
-  const situ = o => L.conferidos[o.id] ? (L.impressoes[o.id] && ['sent', 'uncertain', 'claimed'].indexOf(L.impressoes[o.id].state) >= 0 ? 'imp' : 'ok') : o.revisao ? 'rev' : '';
-  const ST = { '': 'A separar', ok: 'Pré-separado', imp: 'Etiqueta impressa', rev: 'Em revisão' };
+  const separado04 = o => !!L.conferidos[o.id] || o.separadoML === true;
+  const situ = o => L.conferidos[o.id] ? (L.impressoes[o.id] && ['sent', 'uncertain', 'claimed'].indexOf(L.impressoes[o.id].state) >= 0 ? 'imp' : 'ok') : o.separadoML === true ? 'ml' : o.revisao ? 'rev' : '';
+  const ST = { ml: 'Já separado · ML', '': 'A separar', ok: 'Pré-separado', imp: 'Etiqueta impressa', rev: 'Em revisão' };
 
   // ---------- lista ----------
   // EAN que falta é buscado no Tiny em segundo plano (12 por vez), sem travar a lista
@@ -138,9 +139,13 @@
     } catch (e) { }
     enchendo = false;
   }
-  async function carregar() {
+  async function carregar(auto04) {
+    const turno04 = ++geracao04, sessao04 = S && S.token;
     if (!L) { try { const c = JSON.parse(localStorage.getItem('pre_L') || 'null'); if (c && c.pedidos) { L = c; atual ? detalhe() : lista(); } } catch (e) { } }
-    try { L = await api('lista'); try { localStorage.setItem('pre_L', JSON.stringify(L)); } catch (e) { } setTimeout(encherEans, 300); } catch (e) { if (/SESSAO|Sessão|expirada/.test(e.message)) return semLogin(); $('tela').innerHTML = '<div class="aviso err">' + esc(e.message) + '</div><button class="btn" onclick="location.reload()">Tentar de novo</button>'; return; }
+    try { const nova = await api('lista');
+      if (turno04 !== geracao04 || !sessao04 || !S || S.token !== sessao04 || (auto04 && (atual || modo || document.hidden || !aberto))) return;
+      if (!nova || nova.erro || !Array.isArray(nova.pedidos) || !nova.conferidos || !nova.impressoes || !nova.contas || Object.keys(nova.contas).length !== 2 || !Object.entries(nova.contas).every(([k,c]) => c && c.ok && c.pedidos === nova.pedidos.filter(o => o.seller === k).length) || nova.pedidos.some(o => !o || !o.id || !Object.prototype.hasOwnProperty.call(nova.contas,o.seller)) || new Set(nova.pedidos.map(o => String(o.id))).size !== nova.pedidos.length) throw Error('Lista incompleta');
+      L = nova; ultima04 = Date.now(); try { localStorage.setItem('pre_L', JSON.stringify(L)); } catch (e) { } setTimeout(encherEans, 300); } catch (e) { if (turno04 !== geracao04 || !S || S.token !== sessao04) return; if (/SESSAO|Sessão|expirada/.test(e.message)) return semLogin(); if (L) return msg('Lista incompleta. Mantida a consulta anterior.', 12000); $('tela').innerHTML = '<div class="aviso err">' + esc(e.message) + '</div><button class="btn" onclick="location.reload()">Tentar de novo</button>'; return; }
     if (atual) { const o = (L.pedidos || []).find(x => x.id === atual.id); if (o) { atual = o; return detalhe(); } }
     lista();
   }
@@ -150,8 +155,8 @@
     doDia.forEach(o => { const c = C[o.id]; if (c) { const k = c.operador || '?'; ops[k] = ops[k] || { n: 0, ult: 0 }; ops[k].n++; ops[k].ult = Math.max(ops[k].ult, Number(c.data) || 0); } });
     const semEtq = doDia.filter(o => C[o.id] && !(I[o.id] && ['sent', 'claimed'].indexOf(I[o.id].state) >= 0));
     const incertas = doDia.filter(o => I[o.id] && I[o.id].state === 'uncertain');
-    const rev = doDia.filter(o => o.revisao);
-    const tot = doDia.length, feitos = doDia.filter(o => C[o.id]).length, pct = tot ? Math.round(feitos * 100 / tot) : 0;
+    const rev = doDia.filter(o => situ(o) === 'rev');
+    const tot = doDia.length, feitos = doDia.filter(separado04).length, pct = tot ? Math.round(feitos * 100 / tot) : 0;
     const linha = (o, t) => '<div class="hist" data-o="' + esc(o.id) + '" style="cursor:pointer">Envio <b>' + esc(o.id) + '</b> · ' + esc(o.company) + ' · ' + t + '</div>';
     return '<details class="card" open><summary><b>Gestão do dia ' + dataBr(dataSel) + '</b> · ' + feitos + '/' + tot + ' pré-separados (' + pct + '%)</summary>' +
       '<div style="height:8px;background:#eee;border-radius:6px;margin:10px 0"><div style="height:8px;width:' + pct + '%;background:#2e7d32;border-radius:6px"></div></div>' +
@@ -178,14 +183,14 @@
     const datas = [...new Set(peds.map(o => o.date))].sort(); if (!dataSel || datas.indexOf(dataSel) < 0) dataSel = datas[0] || '';
     const doDia = peds.filter(o => o.date === dataSel);
     const n = k => doDia.filter(o => situ(o) === k).length;
-    let vis = doDia.filter(o => filtro === 'todos' || (filtro === 'falta' ? !L.conferidos[o.id] && !o.revisao : filtro === 'ok' ? !!L.conferidos[o.id] : !!o.revisao));
+    let vis = doDia.filter(o => filtro === 'todos' || (filtro === 'falta' ? situ(o) === '' : filtro === 'ok' ? separado04(o) : situ(o) === 'rev'));
     if (busca) { const b = busca.toLowerCase(); vis = vis.filter(o => (o.id + ' ' + o.name + ' ' + JSON.stringify(o.lines)).toLowerCase().indexOf(b) >= 0); }
-    vis = vis.map((o, i) => [o, i]).sort((x, y) => ((!!L.conferidos[x[0].id]) - (!!L.conferidos[y[0].id])) || (eKit(y[0]) - eKit(x[0])) || (x[1] - y[1])).map(x => x[0]);
+    vis = vis.map((o, i) => [o, i]).sort((x, y) => (separado04(x[0]) - separado04(y[0])) || (eKit(y[0]) - eKit(x[0])) || (x[1] - y[1])).map(x => x[0]);
     const contas = Object.values(L.contas || {}).filter(c => c.empresa);
     const ruins = contas.filter(c => !c.ok);
     const vivo = L.estacao && Date.now() - L.estacao < 3 * 60000;
     $('tela').innerHTML =
-      '<div class="stats"><div class="stat"><b>' + n('') + '</b><small>A separar</small></div><div class="stat"><b style="color:#2e7d32">' + (n('ok') + n('imp')) + '</b><small>Pré-separados</small></div><div class="stat"><b style="color:#1b4e8f">' + n('imp') + '</b><small>Impressos</small></div><div class="stat"><b style="color:#c88a2d">' + n('rev') + '</b><small>Em revisão</small></div></div>' +
+      '<div class="stats"><div class="stat"><b>' + n('') + '</b><small>A separar</small></div><div class="stat"><b style="color:#2e7d32">' + (n('ok') + n('imp') + n('ml')) + '</b><small>Pré-separados</small></div><div class="stat"><b style="color:#1b4e8f">' + n('imp') + '</b><small>Impressos</small></div><div class="stat"><b style="color:#c88a2d">' + n('rev') + '</b><small>Em revisão</small></div></div>' +
       (ruins.length ? '<div class="aviso">⚠ Lista de ' + ruins.map(c => esc(c.empresa)).join(' e ') + ' não atualizou na última rodada: mostrando a lista anterior.</div>' : '') +
       '<div class="aviso" style="background:#fff;border-color:' + (vivo ? '#2e7d32' : '#9C3234') + '">🖨 ' + seletorElgin() + ' <b>' + (vivo ? 'ligada' : 'desligada') + '</b> · Lista de ' + quando(L.atualizado) + ' · Você: <b>' + esc(L.operador) + '</b></div>' +
       '<div class="sec">Data de coleta</div><div class="chips">' + datas.map(d => '<button data-d="' + d + '" class="' + (d === dataSel ? 'on' : '') + '">' + dataBr(d) + ' (' + peds.filter(o => o.date === d).length + ')</button>').join('') + '</div>' +
@@ -194,7 +199,7 @@
       '<div class="chips">' + [['todos', 'Todos'], ['falta', 'A separar'], ['ok', 'Pré-separados'], ['rev', 'Em revisão']].map(f => '<button data-f="' + f[0] + '" class="' + (filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>').join('') + '</div>' +
       (vis.map(o => {
         const p = partes(o), s = situ(o);
-        return '<div class="ped ' + (s === 'ok' || s === 'imp' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '">' + fotoDe(o) + '<div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + (o.lines || []).map(l => l.kit ? '<span class="sku">SKU ' + esc(l.sku) + '</span><small style="color:#616162"> (' + (l.parts || []).map(t => esc((/·\s*([^·]+)$/.exec(t) || [])[1] || '')).join(', ') + ') </small>' : (l.parts || []).map(t => '<span class="sku">SKU ' + esc(((/·\s*([^·]+)$/.exec(t) || [])[1] || l.sku).trim()) + '</span>').join('')).join('') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
+        return '<div class="ped ' + (s === 'ok' || s === 'imp' || s === 'ml' ? 'ok' : s === 'rev' ? 'rev' : '') + '" data-o="' + esc(o.id) + '">' + fotoDe(o) + '<div class="meio"><div class="nome">' + (eKit(o) ? '<span class="kit">KIT</span> ' : '') + esc(p.length === 1 ? p[0].nome : o.name) + '</div><div>' + (o.lines || []).map(l => l.kit ? '<span class="sku">SKU ' + esc(l.sku) + '</span><small style="color:#616162"> (' + (l.parts || []).map(t => esc((/·\s*([^·]+)$/.exec(t) || [])[1] || '')).join(', ') + ') </small>' : (l.parts || []).map(t => '<span class="sku">SKU ' + esc(((/·\s*([^·]+)$/.exec(t) || [])[1] || l.sku).trim()) + '</span>').join('')).join('') + '</div><small><span class="emp">' + esc(o.company) + '</span>Envio ' + esc(o.id) + ' · ' + p.length + ' item(ns)' + (L.conferidos[o.id] ? ' · ' + esc(L.conferidos[o.id].operador) + ' ' + quando(L.conferidos[o.id].data) : '') + '</small></div><span class="st ' + s + '">' + ST[s] + '</span></div>';
       }).join('') || '<div class="card">Nenhum envio aqui.</div>');
   }
   function eKit(o) { return ((o.lines || []).some(l => l.kit || (l.parts || []).length > 1) || /\bkit\b/i.test(o.name || '') || (o.lines || []).some(l => /\bkit\b/i.test(l.name || l.title || ''))) ? 1 : 0; }
@@ -211,13 +216,14 @@
     if (e.target.id === 'recarregar') { $('tela').insertAdjacentHTML('afterbegin', '<div class="aviso">Atualizando…</div>'); return carregar(); }
   });
   document.addEventListener('input', e => { if (e.target.id === 'busca') { busca = e.target.value; clearTimeout(lista.t); lista.t = setTimeout(() => { lista(); const b = $('busca'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }, 350); } });
-  window.voltarLista = () => { fecharCam(); const v = history.state && history.state.d; atual = null; lista(); if (v) history.back(); };
-  window.addEventListener('popstate', () => { fecharCam(); if (atual) { atual = null; lista(); } });
+  window.voltarLista = () => { fecharCam(); const v = history.state && history.state.d; atual = null; lista(); if (v) history.back(); ciclo04(); };
+  window.addEventListener('popstate', () => { fecharCam(); if (atual) { atual = null; lista(); ciclo04(); } });
 
   // ---------- envio ----------
   const pv = (o, k) => (prova[o.id] = prova[o.id] || {})[k] = (prova[o.id] || {})[k] || {};
   const itemOk = (o, x) => { const q = (prova[o.id] || {})[x.k] || {}; return !!(q.bip || q.foto); };
   function detalhe() {
+    if (atual && situ(atual) === 'ml') { window.voltarLista(); return msg('Já separado · ML. Pronto para coleta.', 4000, true); }
     const o = atual, p = partes(o), conf = L.conferidos[o.id], imp = L.impressoes[o.id], tudo = p.every(x => itemOk(o, x));
     const fotoP = (prova[o.id] || {}).produto;
     $('tela').innerHTML = '<button class="btn sec2" onclick="voltarLista()">‹ Voltar</button>' +
@@ -348,8 +354,44 @@
   $('trocar').addEventListener('click', async () => { if (cams.length < 2) return; camIx = (camIx + 1) % cams.length; try { await ligar({ video: { deviceId: { exact: cams[camIx].deviceId }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }); localStorage.setItem('cam_dev', cams[camIx].deviceId); } catch (e) { msg('Não consegui trocar a câmera.', 2500); } });
 
   let aberto = false; try { aberto = !!sessionStorage.getItem('op_ok'); } catch (e) { aberto = true; }
-  if (!S || !S.token || !aberto) semLogin(); else carregar();
-  setInterval(() => { if (!atual && !modo && !document.hidden && S && S.token) carregar(); }, 120000);
+  if (!S || !S.token || !aberto) semLogin();
+  let ultima04 = 0, ocupado04 = false, proximo04 = 0, timer04;
+  let lendo04 = false;
+  async function leitura04() {
+    if (lendo04 || !aberto || !S || !S.token || atual || modo || document.hidden) return;
+    lendo04 = true;
+    try { await carregar(true); } finally { lendo04 = false; }
+  }
+  async function ciclo04() {
+    if (ocupado04 || !aberto || !S || !S.token) return;
+    clearTimeout(timer04);
+    ocupado04 = true;
+    try {
+      let sincronizou04 = false;
+      if (Date.now() >= proximo04) {
+        const sessao04 = S.token;
+        const r = await post({api:'sync10'}, true);
+        if (!S || S.token !== sessao04 || !aberto) return;
+        if (!r || !Number.isFinite(r.espera) || !(r.espera > 0 && r.espera <= 600000)) throw Error();
+        proximo04 = Date.now() + r.espera;
+        if (!r.ok) return;
+        sincronizou04 = r.nova === true;
+      }
+      if (!atual && !modo && !document.hidden && (!L || Date.now()-ultima04 > 10000 || sincronizou04)) await carregar(true);
+    } catch(e) {
+      proximo04 = Date.now()+60000;
+      msg('Falha ao sincronizar com o ML. Confira a data da lista.', 12000);
+    } finally {
+      ocupado04 = false;
+      if (aberto && S && S.token) timer04 = setTimeout(ciclo04, Math.max(1000,proximo04-Date.now()));
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ciclo04(); });
+  window.addEventListener('online', ciclo04);
+  if (S && S.token && aberto) {
+    setInterval(leitura04, 120000);
+    carregar().then(ciclo04);
+  }
 })();
 </script>
 </body>
