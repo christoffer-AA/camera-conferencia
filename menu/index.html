@@ -201,12 +201,12 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const icone = id => '<div class="ic"><svg viewBox="0 0 24 24">' + I[id] + '</svg></div>';
 // Botão no submenu dev. O formulário segue para o projeto de leitura do próprio app.
-let devFrame=null,devId='',devTimer,devCamera=null;
+let devFrame=null,devId='',renovarDev=null,auxDev=null,devCamera=null;
 function pararLeitorDev(){
  if(devCamera){devCamera.ativo=false;devCamera.el.remove();if(devCamera.stream)devCamera.stream.getTracks().forEach(t=>t.stop());devCamera=null}
 }
 function fecharDev(){
- pararLeitorDev();clearTimeout(devTimer);devId='';
+ pararLeitorDev();renovarDev=null;auxDev?.remove();auxDev=null;devId='';
  if(devFrame){devFrame.remove();devFrame=null;document.getElementById('fora').hidden=false}
 }
 function abrirFilaShopee(push=true){
@@ -226,7 +226,21 @@ function abrirFilaShopee(push=true){
   const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.appendChild(i);
  }
  document.body.appendChild(f);try{f.submit()}finally{f.replaceChildren();f.remove()}
- devTimer=setTimeout(()=>{if(devFrame===frame){fecharDev();fecharApp();sub('dev',false)}},300000);
+ let proximaDev=0;
+ renovarDev=()=>{
+  if(devFrame!==frame||!S?.token||!pode('dev')||Date.now()<proximaDev)return;
+  proximaDev=Date.now()+20000;
+  auxDev?.remove();
+  const aux=document.createElement('iframe');auxDev=aux;aux.hidden=true;aux.style.display='none';
+  aux.name='ren'+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+  document.body.appendChild(aux);
+  const post=document.createElement('form');post.method='post';post.target=aux.name;post.action=destino;post.referrerPolicy='no-referrer';
+  for(const [k,v] of [['sessao',S.token],['ponte',devId],['renovar','1']]){
+   const campo=document.createElement('input');campo.type='hidden';campo.name=k;campo.value=v;post.appendChild(campo);
+  }
+  document.body.appendChild(post);
+  try{post.submit()}finally{post.replaceChildren();post.remove()}
+ };
 }
 async function cameraDev(responder){
  pararLeitorDev();
@@ -257,6 +271,7 @@ window.addEventListener('message',e=>{
  const m=e.data||{};
  if(!devFrame||!devId||m.ponte!==devId||!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin))return;
  try{let w=e.source;if(!w||w===devFrame.contentWindow)return;for(let i=0;i<5&&w!==devFrame.contentWindow;i++)w=w.parent;if(w!==devFrame.contentWindow)return}catch(_){return}
+ if(m.tipo==='dev-renovar')renovarDev?.();
  if(m.tipo==='dev-ler')cameraDev(codigos=>e.source.postMessage({tipo:'dev-codigos',ponte:m.ponte,codigos},e.origin));
  if(m.tipo==='dev-achou')pararLeitorDev();
  if(m.tipo==='dev-tente'&&devCamera)devCamera.el.querySelector('.scn-aviso').textContent='Código não encontrado. Aponte para outro código da etiqueta.';
